@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE DEVIL'S PLAN: HIDDEN WORD</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090a0f;
+      --panel-bg: #11131c;
+      --border-gold: rgba(212, 175, 55, 0.28);
+      --gold: #d4af37;
+      --gold-bright: #f5d061;
+      --crimson: #e11d48;
+      --emerald: #10b981;
+    }
+    body {
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      font-family: 'Noto Sans KR', sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.06), transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(225, 29, 72, 0.05), transparent 35%);
+      min-height: 100vh;
+    }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    .glass-panel {
+      background: rgba(17, 19, 28, 0.92);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #b8860b 0%, #d4af37 50%, #f3d066 100%);
+      color: #090a0f;
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+    .gold-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35);
+    }
+    .gold-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .envelope-card {
+      background: linear-gradient(160deg, #191d2b 0%, #0f121b 100%);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .envelope-card:hover {
+      border-color: #f5d061;
+      transform: translateY(-4px);
+      box-shadow: 0 10px 25px rgba(212, 175, 55, 0.22);
+    }
+    .envelope-selected {
+      border: 2px solid #f5d061 !important;
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.22) 0%, #141824 100%) !important;
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.35);
+    }
+    .mode-card {
+      background: rgba(15, 18, 27, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.2s ease;
+    }
+    .mode-card-active {
+      border: 2px solid #f5d061 !important;
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.16) 0%, rgba(15, 18, 27, 0.98) 100%) !important;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.25);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0d14; }
+    ::-webkit-scrollbar-thumb { background: #2d3348; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(225, 29, 72, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(225, 29, 72, 0.75); }
+    }
+    .zone-95-glow { animation: pulseGlow 2.4s infinite; }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- 상단 글로벌 헤더 -->
+  <header class="border-b border-amber-500/20 bg-[#0b0d14]/95 px-4 py-3 sticky top-0 z-40">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center text-black font-black text-lg shadow-lg">◆</div>
+        <div>
+          <h1 class="font-cinzel text-lg md:text-xl font-black tracking-wider text-amber-400 leading-none">THE DEVIL'S PLAN : HIDDEN WORD</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">총 2라운드 · 기존 딜러룸 & 구글 검색 연동 사용자 정의 모드</p>
+        </div>
+      </div>
+
+      <!-- 방 상태 표시 및 제어 버튼 -->
+      <div id="headerControls" class="hidden flex-wrap items-center gap-2">
+        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-amber-500/30 flex items-center gap-2">
+          <span class="text-xs text-slate-400">ROOM</span>
+          <span id="hdrRoomCode" class="font-mono-num font-bold text-amber-400 tracking-widest text-sm">------</span>
+          <button onclick="copyInviteLink()" class="text-[11px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-2 py-0.5 rounded transition">초대복사</button>
+        </div>
+        <button onclick="openModal('rulesModal')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700">📜 상세 룰북</button>
+        <button onclick="openModal('apiModal')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-amber-300 border border-amber-500/30">🔑 Gemini API</button>
+        <button id="hostForceNextBtn" onclick="hostForceAdvance()" class="hidden px-3 py-1.5 rounded-lg bg-indigo-900/70 hover:bg-indigo-800 text-xs font-semibold text-indigo-200 border border-indigo-500/40">⏭ 강제 진행</button>
+        <button id="hostResetBtn" onclick="hostResetRoom()" class="hidden px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-xs font-semibold text-rose-200 border border-rose-500/40">🔄 방 리셋</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 진입 화면 (방 생성 / 코드 입장) -->
+  <main id="entryScreen" class="flex-1 flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-6 md:p-8 border border-amber-500/30">
+      <div class="text-center mb-6">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold tracking-widest mb-3">MULTIPLAYER ARENA (MAX 8)</span>
+        <h2 class="text-2xl md:text-3xl font-black text-white">히든워드: 심연의 추론</h2>
+        <p class="text-xs md:text-sm text-slate-400 mt-2">의미적 거리 · 문맥적 공생 · 관계적 구조 + 실시간 구글 검색 연동</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-amber-300 mb-1.5">플레이어 닉네임</label>
+          <input id="playerNameInput" type="text" maxlength="10" placeholder="예: 하석진, 궤도, 장동민"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-white text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1.5">Gemini API 키 <span class="text-[11px] font-normal text-slate-500">(입력 시 실시간 구글 검색·나무위키 색인 연동 가동 / 방 전체 공유)</span></label>
+          <input id="entryApiKeyInput" type="password" placeholder="AIzaSy... (선택 사항)"
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-amber-400 focus:outline-none text-slate-200 text-xs font-mono-num" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <button onclick="createRoom()" class="gold-btn py-3.5 px-4 rounded-xl text-sm shadow-lg">
+            ＋ 새 게임방 만들기
+          </button>
+          <div class="flex gap-1.5">
+            <input id="joinCodeInput" type="text" maxlength="6" placeholder="방 코드 6자리"
+              class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-center font-mono-num uppercase tracking-widest text-sm text-amber-300" />
+            <button onclick="joinRoom()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-600 shrink-0">
+              입장
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="connectionStatus" class="mt-5 text-center text-[11px] text-slate-500">
+        Firebase 실시간 서버 연결 준비 중...
+      </div>
+    </div>
+  </main>
+
+  <!-- 메인 3단 게임 워크스페이스 -->
+  <div id="workspaceScreen" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-3 md:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- [좌측 패널 3칸] 단어 유사도 확인 연습실 -->
+    <aside class="lg:col-span-3 glass-panel rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h3 class="text-sm font-black text-amber-400 flex items-center gap-1.5">🧪 유사도 확인 연습실</h3>
+          <p class="text-[11px] text-slate-400">임의의 정답·유사 단어로 AI 거리 사전 테스트</p>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">주제 (입력 시 영단어·숫자 & 구글 검색 반영)</label>
+          <input id="labTopicInput" type="text" maxlength="20" placeholder="예: 롤, IT용어, 한국사 (선택)"
+            class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-400 focus:outline-none text-xs text-amber-200" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">임의의 정답 단어</label>
+          <input id="labTargetInput" type="text" maxlength="20" placeholder="예: 페이커, T1, 119"
+            class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">비교할 유사 단어</label>
+          <input id="labGuessInput" type="text" maxlength="20" placeholder="예: 이상혁, Faker, 구급차"
+            onkeydown="if(event.key==='Enter') runSimilarityLab()"
+            class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+        </div>
+        <button id="labCheckBtn" onclick="runSimilarityLab()" class="w-full py-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-bold text-xs transition">
+          🔍 유사도 확인 및 3줄 분석
+        </button>
+      </div>
+
+      <!-- 연습실 결과 카드 -->
+      <div id="labResultBox" class="hidden rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] text-slate-500 block">종합 유사도</span>
+            <span id="labScoreText" class="font-mono-num text-2xl font-black text-amber-400">0.0%</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] text-slate-500 block">예상 근접 순위</span>
+            <span id="labRankText" class="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">-</span>
+          </div>
+        </div>
+
+        <!-- 3대 분석 지표 미니 바 -->
+        <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80 text-center">
+          <div class="bg-slate-900/90 rounded p-1.5">
+            <div class="text-[10px] text-slate-400">의미적 거리</div>
+            <div id="labSemanticVal" class="font-mono-num text-xs font-bold text-emerald-400">-</div>
+          </div>
+          <div class="bg-slate-900/90 rounded p-1.5">
+            <div class="text-[10px] text-slate-400">문맥적 공생</div>
+            <div id="labContextVal" class="font-mono-num text-xs font-bold text-sky-400">-</div>
+          </div>
+          <div class="bg-slate-900/90 rounded p-1.5">
+            <div class="text-[10px] text-slate-400">관계적 구조</div>
+            <div id="labRelationVal" class="font-mono-num text-xs font-bold text-purple-400">-</div>
+          </div>
+        </div>
+
+        <!-- 3줄 요약 해설 -->
+        <div class="bg-slate-900/70 rounded-lg p-2.5 border border-slate-800">
+          <div class="text-[10px] font-bold text-amber-400/90 mb-1">AI 분석 리포트 (3줄 요약)</div>
+          <div id="labReasonLines" class="text-xs text-slate-300 leading-relaxed space-y-1"></div>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-500 bg-slate-950/60 rounded-lg p-2.5 border border-slate-800/70 leading-relaxed">
+        ※ 연습실 테스트는 실제 게임 점수 및 힌트 로그에 영향을 주지 않으며, 출제 전 힌트 설계나 추론 감각을 익히는 데 활용할 수 있습니다.
+      </div>
+    </aside>
+
+    <!-- [중앙 패널 6칸] 메인 아레나 -->
+    <main class="lg:col-span-6 flex flex-col gap-4">
+
+      <!-- 상단 플레이어 스코어보드 & 피스 현황 -->
+      <section class="glass-panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="roundBadge" class="px-2.5 py-1 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black text-xs">LOBBY</span>
+            <span id="phaseBadge" class="text-xs font-bold text-slate-300">참가자 대기 중</span>
+          </div>
+          <div id="timerBox" class="hidden flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-950 border border-slate-700">
+            <span id="timerLabel" class="text-[11px] text-slate-400">남은 시간</span>
+            <span id="timerValue" class="font-mono-num text-base font-black text-amber-400">05:00</span>
+          </div>
+        </div>
+
+        <!-- 플레이어 카드 목록 -->
+        <div id="scoreboardGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </section>
+
+      <!-- 단계별 메인 콘텐츠 컨테이너 -->
+      <section id="arenaStageContainer" class="glass-panel rounded-2xl p-5 min-h-[460px] flex flex-col justify-between">
+        <!-- 동적 렌더링 영역 -->
+      </section>
+
+    </main>
+
+    <!-- [우측 패널 3칸] 실시간 작전 채팅창 -->
+    <aside class="lg:col-span-3 glass-panel rounded-2xl p-4 flex flex-col h-[640px]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-2">
+        <h3 class="text-sm font-black text-amber-400 flex items-center gap-1.5">💬 실시간 심리전 채팅</h3>
+        <span id="onlineCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">0명 접속</span>
+      </div>
+
+      <div id="chatMessagesBox" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+        <div class="text-center text-slate-500 py-6">채팅방에 연결되었습니다. 자유롭게 대화하고 협상하세요.</div>
+      </div>
+
+      <form onsubmit="sendChatMessage(event)" class="mt-3 pt-2.5 border-t border-slate-800 flex gap-1.5">
+        <input id="chatInput" type="text" maxlength="120" placeholder="메시지 입력 (협상/블러핑)..."
+          class="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs text-white" />
+        <button type="submit" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shrink-0">전송</button>
+      </form>
+    </aside>
+
+  </div>
+
+  <!-- 모달: 상세 룰북 -->
+  <div id="rulesModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-black text-amber-400">📜 데블스 플랜: 히든워드 상세 룰북</h3>
+        <button onclick="closeModal('rulesModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs md:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-amber-300 mb-1">1. 두 가지 출제 모드 (기존 모드 vs 구글 검색 사용자 정의 모드)</div>
+          <p>• <b>기존 모드 (딜러룸 봉투):</b> 1라운드 시작 전 봉투 속 한글 명사 5개 중 1개를 선택하고, 2라운드에서는 남은 4개 중 1개를 선택합니다. (한글 명사 및 한글+숫자 명사 입력 가능)<br>
+             • <b>사용자 정의 모드 (구글 검색 연동 · 영단어/약어/숫자 허용):</b> 라운드 시작 전 각 플레이어가 본인의 출제 차례에 사용할 <b>주제</b>와 <b>정답 단어</b>를 직접 입력합니다. 이 모드에서는 한글뿐만 아니라 <b>영단어, 영어 줄임말, 숫자 포함 키워드(예: LOL, T1, GPT4, 1988)</b>도 정답·힌트·추론에 모두 사용할 수 있으며, 대소문자 구분 없이 정답이 인정됩니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-amber-300 mb-1">2. AI 유사도 3요소 판별 & 구간 분리 전광판</div>
+          <p>• AI가 <b>① 의미적 거리 ② 문맥적 공생 ③ 관계적 구조</b>를 종합 분석해 0.0% ~ 99.9% 유사도를 산출합니다.<br>
+             • 전광판은 <b>[95.0% ~ 99.9% 구간]</b>과 <b>[00.0% ~ 94.9% 구간]</b>으로 나뉘며, 상대방(추론자) 화면에서는 유사도 <b>오름차순</b>으로 정렬되어 표시됩니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-amber-300 mb-1">3. 힌트 제시 종료 규칙 (제한시간 5분 / 최대 10개 / 1~3차)</div>
+          <p>• 출제자는 5분 안에 힌트를 최대 10개까지 입력하며, 입력 즉시 공개됩니다.<br>
+             • 제시한 단어의 유사도가 <b>95.0% 이상</b>이면 힌트 제시는 그 즉시 종료됩니다.<br>
+             • 10번 안에 95.0% 이상 단어를 내지 못하면, 시스템이 히든워드와 가장 유사도가 높은 최고 근접 명사 1개를 자동 공개하고 힌트 제시를 종료합니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-amber-300 mb-1">4. 동시 정답 추론 (4분) & 피스(Piece) 규칙</div>
+          <p>• 힌트 종료 후 다른 플레이어들은 4분 안에 정답을 입력하며, 시간 종료 또는 전원 제출 시 <b>동시에 공개</b>됩니다.<br>
+             • 기본 피스는 개인당 <b>1개</b>씩 지급되며, 히든워드를 맞힐 때마다 <b>+1개</b>를 추가로 받습니다.<br>
+             • 히든워드당 최대 1회, <b>피스 1개를 제출</b>하면 정답을 <b>띄어쓰기로 구분해 2개</b>까지 적어낼 수 있습니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="font-bold text-amber-300 mb-1">5. 차수별 승점 및 2라운드 2배 규칙</div>
+          <p>• <b>정답 적중 시:</b> 맞힌 플레이어(들) 각 <b>+1점</b> (및 피스 +1개) 획득 후 해당 출제자 턴 즉시 종료.<br>
+             • <b>전원 오답 시:</b> 출제자가 승점을 획득하고 다음 차수(최대 3차) 힌트 제시로 이어집니다.<br>
+             &nbsp;&nbsp;- 1라운드 방어 성공: <b>1차 +1점 / 2차 +2점 / 3차 +3점</b><br>
+             &nbsp;&nbsp;- <b>2라운드 모든 점수 2배:</b> 정답 <b>+2점</b>, 출제자 방어 <b>1차 +2점 / 2차 +4점 / 3차 +6점</b></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: Gemini API 설정 -->
+  <div id="apiModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-black text-amber-400">🔑 Gemini API & 구글 검색 그라운딩 설정</h3>
+        <button onclick="closeModal('apiModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Google AI Studio에서 발급받은 Gemini API 키를 입력하면 <b>실시간 구글 검색(나무위키·웹 색인 포함)</b>과 결합된 정밀 3대 요소 AI 분석이 가동됩니다. 방장이 저장하면 방 전체 참가자에게 공유됩니다.
+      </p>
+      <input id="modalApiKeyInput" type="password" placeholder="AIzaSy..."
+        class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs font-mono-num text-white" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('apiModal')" class="px-4 py-2 rounded-lg bg-slate-800 text-xs text-slate-300">닫기</button>
+        <button onclick="saveApiKeyFromModal()" class="gold-btn px-4 py-2 rounded-lg text-xs">저장 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase & 게임 핵심 로직 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot,
+      collection, addDoc, query, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCaWswgPCwCVPlOj4nj6No88lKuV6zefVg",
+      authDomain: "devils-plan-292f3.firebaseapp.com",
+      projectId: "devils-plan-292f3",
+      storageBucket: "devils-plan-292f3.firebasestorage.app",
+      messagingSenderId: "822713047212",
+      appId: "1:822713047212:web:abe13822e624892d4e6709"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const NOUN_POOL = [
+      "그림자", "나침반", "거울", "모래시계", "열쇠", "등대", "왕관", "가면", "미로", "닻",
+      "천칭", "망원경", "촛불", "다리", "우물", "화산", "빙하", "사막", "오아시스", "태풍",
+      "무지개", "번개", "안개", "파도", "은하수", "혜성", "블랙홀", "중력", "진공", "메아리",
+      "기억", "약속", "비밀", "거짓말", "침묵", "희망", "후회", "질투", "용기", "자유",
+      "법칙", "계약", "투표", "재판", "감옥", "왕국", "혁명", "전쟁", "평화", "국경",
+      "화폐", "보물", "도박", "경매", "독점", "파산", "유산", "세금", "투자", "보험",
+      "바이러스", "백신", "유전자", "세포", "심장", "신경", "호흡", "수면", "악몽", "기적",
+      "알고리즘", "암호", "신호", "인공지능", "데이터", "네트워크", "거미줄", "렌즈", "프리즘", "자석",
+      "교향곡", "조각상", "초상화", "무대", "소설", "전설", "신화", "예언", "운명", "우연",
+      "계단", "창문", "지붕", "감시탑", "지하철", "공항", "항구", "도서관", "박물관", "실험실"
+    ];
+
+    const SEMANTIC_NEIGHBORS = {
+      "그림자": ["실루엣", "잔상", "어둠", "윤곽"],
+      "나침반": ["방향", "방위", "자침", "길잡이"],
+      "거울": ["반사", "투영", "유리", "모습"],
+      "모래시계": ["시간", "초침", "흐름", "타이머"],
+      "열쇠": ["자물쇠", "암호", "해답", "문고리"],
+      "등대": ["불빛", "항로", "해안", "신호등"],
+      "왕관": ["군주", "권좌", "보석", "제왕"],
+      "가면": ["위장", "얼굴", "분장", "페르소나"],
+      "미로": ["갈림길", "함정", "출구", "동선"],
+      "닻": ["선박", "정박", "바다", "부두"],
+      "천칭": ["저울", "균형", "무게", "공정"],
+      "망원경": ["관측", "렌즈", "별빛", "천체"],
+      "촛불": ["불꽃", "심지", "온기", "조명"],
+      "다리": ["교량", "연결", "강물", "통로"],
+      "우물": ["샘물", "지하수", "두레박", "갈증"],
+      "화산": ["용암", "분화구", "마그마", "지각"],
+      "빙하": ["만년설", "얼음", "극지", "해빙"],
+      "사막": ["모래바람", "건조", "황무지", "낙타"],
+      "오아시스": ["샘터", "안식처", "사막", "생명수"],
+      "태풍": ["폭풍우", "강풍", "저기압", "해일"],
+      "무지개": ["일곱빛깔", "스펙트럼", "소나기", "굴절"],
+      "번개": ["천둥", "섬광", "전류", "낙뢰"],
+      "안개": ["수증기", "시야", "구름", "이슬"],
+      "파도": ["물결", "해변", "밀물", "너울"],
+      "은하수": ["별무리", "우주", "성운", "밤하늘"],
+      "혜성": ["유성", "궤도", "꼬리별", "우주"],
+      "블랙홀": ["특이점", "중력장", "우주", "사건지평선"],
+      "중력": ["인력", "질량", "낙하", "관성"],
+      "진공": ["무중력", "공백", "밀폐", "무기압"],
+      "메아리": ["울림", "반향", "산울림", "소리"],
+      "기억": ["추억", "회상", "망각", "흔적"],
+      "약속": ["맹세", "서약", "신뢰", "다짐"],
+      "비밀": ["기밀", "암호", "은폐", "진실"],
+      "거짓말": ["기만", "허위", "속임수", "위선"],
+      "침묵": ["정적", "고요", "무언", "적막"],
+      "희망": ["기대", "염원", "미래", "소망"],
+      "후회": ["미련", "반성", "자책", "회한"],
+      "질투": ["시기", "선망", "경쟁심", "열등감"],
+      "용기": ["담력", "결단", "도전", "배짱"],
+      "자유": ["해방", "독립", "선택", "권리"],
+      "법칙": ["원리", "규칙", "질서", "공식"],
+      "계약": ["협약", "조항", "합의", "서명"],
+      "투표": ["선거", "표결", "다수결", "선택"],
+      "재판": ["판결", "법정", "심판", "변론"],
+      "감옥": ["수감", "철창", "구속", "형벌"],
+      "왕국": ["제국", "영토", "왕조", "통치"],
+      "혁명": ["변혁", "봉기", "전복", "개혁"],
+      "전쟁": ["전투", "충돌", "병력", "승패"],
+      "평화": ["화합", "안정", "휴전", "조화"],
+      "국경": ["경계선", "영토", "관문", "영역"],
+      "화폐": ["돈", "통화", "지폐", "가치"],
+      "보물": ["재화", "유물", "금화", "가치"],
+      "도박": ["베팅", "승부수", "확률", "판돈"],
+      "경매": ["입찰", "낙찰", "호가", "거래"],
+      "독점": ["과점", "지배", "독식", "선점"],
+      "파산": ["부도", "몰락", "채무", "청산"],
+      "유산": ["상속", "유물", "재산", "전승"],
+      "세금": ["조세", "납부", "징수", "국고"],
+      "투자": ["자본", "수익", "자산", "배당"],
+      "보험": ["보장", "위험", "안전망", "계약"],
+      "바이러스": ["병원체", "감염", "변이", "전염"],
+      "백신": ["면역", "항체", "예방", "접종"],
+      "유전자": ["염색체", "형질", "유전", "생명"],
+      "세포": ["조직", "생명체", "분열", "핵"],
+      "심장": ["맥박", "혈액", "고동", "생명"],
+      "신경": ["감각", "자극", "뇌파", "반응"],
+      "호흡": ["숨결", "산소", "들숨", "생명"],
+      "수면": ["잠", "휴식", "꿈", "숙면"],
+      "악몽": ["가위눌림", "공포", "환각", "불안"],
+      "기적": ["이적", "행운", "기회", "반전"],
+      "알고리즘": ["논리", "절차", "연산", "규칙"],
+      "암호": ["해독", "보안", "기호", "비밀"],
+      "신호": ["전달", "표식", "파장", "암시"],
+      "인공지능": ["기계학습", "알고리즘", "추론", "데이터"],
+      "데이터": ["정보", "기록", "통계", "수치"],
+      "네트워크": ["연결망", "통신", "관계망", "접속"],
+      "거미줄": ["그물망", "올가미", "함정", "연결"],
+      "렌즈": ["초점", "굴절", "시야", "확대"],
+      "프리즘": ["분광", "빛깔", "굴절", "투명"],
+      "자석": ["인력", "자기장", "극성", "끌림"],
+      "교향곡": ["오케스트라", "선율", "악장", "화음"],
+      "조각상": ["동상", "예술품", "형상", "대리석"],
+      "초상화": ["자화상", "인물화", "화폭", "얼굴"],
+      "무대": ["극장", "공연", "조명", "관객"],
+      "소설": ["이야기", "서사", "문학", "주인공"],
+      "전설": ["설화", "구전", "신화", "이야기"],
+      "신화": ["전설", "고대", "신격", "서사"],
+      "예언": ["점괘", "미래", "계시", "징조"],
+      "운명": ["숙명", "인연", "필연", "미래"],
+      "우연": ["기회", "돌발", "확률", "행운"],
+      "계단": ["층계", "오르막", "발판", "통로"],
+      "창문": ["유리창", "바깥", "시야", "채광"],
+      "지붕": ["천장", "처마", "보호", "건축"],
+      "감시탑": ["망루", "경계", "관찰", "시야"],
+      "지하철": ["전철", "선로", "승강장", "대중교통"],
+      "공항": ["활주로", "비행기", "출국", "터미널"],
+      "항구": ["부두", "선박", "출항", "바다"],
+      "도서관": ["서고", "책장", "열람실", "지식"],
+      "박물관": ["전시관", "유물", "역사", "보존"],
+      "실험실": ["연구소", "분석", "시험관", "검증"]
+    };
+
+    // 동사/형용사 관형형·어미·불용어 필터링 목록 (AI 추천 시 문장 어미나 형용사 출력 방지)
+    const STOP_WORDS = new Set([
+      "가능한", "불가능한", "있는", "없는", "하는", "되는", "같은", "다른", "새로운", "다양한",
+      "중요한", "필요한", "적절한", "유사한", "관련된", "포함된", "알려진", "사용되는", "존재하는",
+      "의미하는", "나타내는", "가리키는", "불리는", "속하는", "해당하는", "대한", "위한", "통한",
+      "관한", "따른", "의한", "그리고", "하지만", "그러나", "또한", "매우", "가장", "특히",
+      "주로", "보통", "일반", "분야", "개념", "단어", "키워드", "주제", "정답", "관련", "항목",
+      "설명", "요약", "배경", "정의", "문서", "내용", "경우", "정도", "상태", "형태", "방식"
+    ]);
+
+    function isPureNounCandidate(word) {
+      if (!word) return false;
+      const w = word.trim();
+      if (STOP_WORDS.has(w)) return false;
+
+      // 영문/숫자가 포함된 경우 (예: T1, MVP, GPT4, 2002월드컵) 허용
+      if (/[a-zA-Z0-9]/.test(w)) {
+        return /^[가-힣a-zA-Z0-9]{1,20}$/.test(w);
+      }
+
+      // 순수 한글인 경우 동사·형용사 관형형 어미 및 서술격 어미 차단
+      if (!/^[가-힣]{2,12}$/.test(w)) return false;
+
+      // 관형사형 전성어미(~한, ~하는, ~된, ~되는, ~할, ~될, ~인, ~적) 및 종결/연결 어미 차단
+      const nonNounSuffixRegex = /(하다|이다|되다|않다|없다|있다|같다|싶다|보다|주다|받다|나다|가다|오다|지다|시키다|스럽다|롭다|답다|하다가|하며|하고|해서|하여|하니|하면|하지|한|할|함|하는|되는|된|될|됨|인|적|적인|적으로|스러운|로운|다운|같은|있는|없는|가능한|불가능한|을|를|의|에|에서|에게|으로|로|와|과|은|는|이|가|도|만|까지|부터|처럼|만큼|보다)$/;
+      if (nonNounSuffixRegex.test(w)) return false;
+
+      return true;
+    }
+
+    // 모드별 단어 유효성 검사:
+    // - 기존 모드: 한글 명사 + 한글과 숫자 결합 명사 허용 (예: 119, 365일, 24시간)
+    // - 사용자 정의 모드: 한글, 영단어, 영어 줄임말, 숫자 모두 허용 (예: T1, MVP, GPT4, 1988, 2002월드컵)
+    function isValidWordForMode(word, allowEnglish = false) {
+      if (!word) return false;
+      const trimmed = word.trim();
+      if (trimmed.length < 1 || trimmed.length > 20) return false;
+      if (allowEnglish) {
+        return /^[가-힣a-zA-Z0-9]+$/.test(trimmed);
+      }
+      return trimmed.length <= 12 && /^[가-힣0-9]+$/.test(trimmed) && /[가-힣]/.test(trimmed);
+    }
+
+    function normalizeWord(word) {
+      return String(word || "").trim().toLowerCase();
+    }
+
+    // 전역 상태
+    let currentUser = null;
+    let currentRoomCode = null;
+    let roomUnsubscribe = null;
+    let chatUnsubscribe = null;
+    let roomData = null;
+    let localApiKey = localStorage.getItem("dp_gemini_api_key") || "";
+    let timerInterval = null;
+    let selectedEnvelopeWord = null;
+    let selectedLobbyMode = "CLASSIC";
+    let isSubmitting = false;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("room")) {
+      document.getElementById("joinCodeInput").value = urlParams.get("room").toUpperCase();
+    }
+    if (localApiKey) {
+      document.getElementById("entryApiKeyInput").value = localApiKey;
+    }
+
+    signInAnonymously(auth).catch(err => {
+      document.getElementById("connectionStatus").innerHTML =
+        `<span class="text-rose-400">인증 오류: Firebase 콘솔에서 익명 로그인을 활성화해주세요. (${err.message})</span>`;
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("connectionStatus").innerHTML =
+          `<span class="text-emerald-400">● 실시간 아레나 서버 연결 완료</span>`;
+      }
+    });
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function pickRandomNouns(count, exclude = []) {
+      const filtered = NOUN_POOL.filter(w => !exclude.includes(w));
+      const shuffled = [...filtered].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, count);
+    }
+
+    // 실시간 구글 검색 그라운딩 + 위키 폴백 맥락 분석 엔진 (명사만 정밀 추출)
+    async function crawlWebContextForTopicAndWord(topic, word) {
+      const activeKey = localApiKey || roomData?.apiKey;
+      const normTarget = normalizeWord(word);
+
+      if (activeKey) {
+        try {
+          const searchPrompt = `주제 "${topic || "일반"}" 분야에서 "${word}"라는 키워드가 무엇인지 실시간 구글 검색(나무위키, 위키백과, 웹 문서 포함)을 통해 파악하라.
+반드시 아래 JSON 형식으로만 응답하라:
+{
+  "summary": "핵심 정의 및 배경 2문장 요약",
+  "nouns": ["연관명사1", "연관명사2", ...]
+}
+주의사항: nouns 배열에는 문장의 어미나 '가능한', '있는', '하는', '새로운' 같은 형용사·동사를 절대 넣지 말고, 오직 사물·인물·작품·개념을 가리키는 순수 명사(한글 명사, 영단어, 영어 약어, 숫자 포함 고유명사)만 12개 추출하라.`;
+
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: searchPrompt }] }],
+              tools: [{ google_search: {} }],
+              generationConfig: {
+                temperature: 0.1
+              }
+            })
+          });
+
+          if (resp.ok) {
+            const data = await resp.json();
+            const parts = data.candidates?.[0]?.content?.parts || [];
+            const fullText = parts.map(p => p.text || "").join("\n").trim();
+            const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+            const sourceTitles = groundingChunks
+              .map(c => c.web?.title)
+              .filter(Boolean)
+              .slice(0, 3);
+
+            if (fullText) {
+              let parsedSummary = "";
+              let parsedNouns = [];
+
+              const jsonMatch = fullText.match(/\{[\s\S]*\}/);
+              if (jsonMatch) {
+                try {
+                  const obj = JSON.parse(jsonMatch[0]);
+                  parsedSummary = String(obj.summary || "").trim();
+                  if (Array.isArray(obj.nouns)) {
+                    parsedNouns = obj.nouns
+                      .map(n => String(n).trim())
+                      .filter(n => normalizeWord(n) !== normTarget && isPureNounCandidate(n));
+                  }
+                } catch (e) {}
+              }
+
+              if (parsedNouns.length < 3) {
+                const koTokens = fullText.match(/[가-힣0-9]{2,8}/g) || [];
+                const enTokens = fullText.match(/\b[a-zA-Z][a-zA-Z0-9]{1,14}\b/g) || [];
+                const set = new Set(parsedNouns);
+                [...koTokens, ...enTokens].forEach(t => {
+                  if (normalizeWord(t) !== normTarget && isPureNounCandidate(t)) {
+                    set.add(t);
+                  }
+                });
+                parsedNouns = [...set];
+              }
+
+              const cleanSummary = (parsedSummary || fullText.replace(/[*#`{}[\]"]/g, " "))
+                .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, 280);
+
+              return {
+                sourceType: "GOOGLE_SEARCH",
+                sourceTitles,
+                summaryText: cleanSummary,
+                extractedKeywords: parsedNouns.slice(0, 20),
+                crawledAt: Date.now()
+              };
+            }
+          }
+        } catch (err) {
+          console.warn("Google Search Grounding fallback to Wikipedia:", err);
+        }
+      }
+
+      // 2순위 (API 키 미입력 시 폴백): 한국어 위키백과 Search & REST Summary API
+      const queries = [word, topic ? `${topic} ${word}` : "", topic].filter(Boolean);
+      const collectedSnippets = [];
+      const relatedTerms = new Set();
+
+      for (const q of queries) {
+        try {
+          const searchUrl = `https://ko.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&utf8=1&format=json&origin=*`;
+          const res = await fetch(searchUrl);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const results = data?.query?.search || [];
+
+          for (const item of results) {
+            const cleanSnippet = (item.snippet || "").replace(/<[^>]*>?/gm, "").trim();
+            if (cleanSnippet) {
+              collectedSnippets.push(`[${item.title}] ${cleanSnippet}`);
+            }
+            const koTokens = `${item.title} ${cleanSnippet}`.match(/[가-힣0-9]{2,8}/g) || [];
+            const enTokens = `${item.title} ${cleanSnippet}`.match(/\b[a-zA-Z][a-zA-Z0-9]{1,14}\b/g) || [];
+            [...koTokens, ...enTokens].forEach(t => {
+              if (normalizeWord(t) !== normTarget && isPureNounCandidate(t)) {
+                relatedTerms.add(t);
+              }
+            });
+          }
+        } catch (err) {
+          console.warn("Wikipedia fallback warning:", err);
+        }
+      }
+
+      try {
+        const summaryUrl = `https://ko.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(word)}`;
+        const sumRes = await fetch(summaryUrl);
+        if (sumRes.ok) {
+          const sumData = await sumRes.json();
+          if (sumData.extract) {
+            collectedSnippets.unshift(`[백과 요약: ${word}] ${sumData.extract.slice(0, 260)}`);
+          }
+        }
+      } catch (e) {}
+
+      const summaryText = collectedSnippets.slice(0, 4).join(" / ") || `주제 '${topic || "일반"}' 분야의 핵심 키워드 '${word}'`;
+      return {
+        sourceType: "WIKIPEDIA_FALLBACK",
+        sourceTitles: [],
+        summaryText,
+        extractedKeywords: [...relatedTerms].slice(0, 20),
+        crawledAt: Date.now()
+      };
+    }
+
+    // 방 만들기
+    window.createRoom = async function () {
+      if (!currentUser) return alert("서버 연결 중입니다. 잠시 후 다시 시도해주세요.");
+      const name = document.getElementById("playerNameInput").value.trim();
+      if (!name) return alert("플레이어 닉네임을 입력해주세요.");
+
+      const inputKey = document.getElementById("entryApiKeyInput").value.trim();
+      if (inputKey) {
+        localApiKey = inputKey;
+        localStorage.setItem("dp_gemini_api_key", localApiKey);
+      }
+
+      const code = generateRoomCode();
+      const roomRef = doc(db, "rooms", code);
+
+      const initialData = {
+        code,
+        hostId: currentUser.uid,
+        apiKey: localApiKey || "",
+        gameMode: "CLASSIC",
+        status: "LOBBY",
+        round: 1,
+        turnIndex: 0,
+        subStage: 1,
+        setterOrder: [],
+        players: {
+          [currentUser.uid]: {
+            uid: currentUser.uid,
+            name,
+            score: 0,
+            pieces: 1,
+            envelope: [],
+            usedWords: [],
+            hiddenWord: "",
+            customTopic: "",
+            crawledContext: null,
+            ready: false
+          }
+        },
+        hints: [],
+        guesses: {},
+        phaseEndTime: null,
+        isAnalyzing: false,
+        similarityCache: {},
+        lastResultSummary: null,
+        createdAt: Date.now()
+      };
+
+      await setDoc(roomRef, initialData);
+      enterWorkspace(code);
+    };
+
+    // 방 입장하기
+    window.joinRoom = async function () {
+      if (!currentUser) return alert("서버 연결 중입니다. 잠시 후 다시 시도해주세요.");
+      const name = document.getElementById("playerNameInput").value.trim();
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      if (!name) return alert("플레이어 닉네임을 입력해주세요.");
+      if (code.length !== 6) return alert("6자리 방 코드를 정확히 입력해주세요.");
+
+      const roomRef = doc(db, "rooms", code);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return alert("존재하지 않는 방 코드입니다.");
+
+      const data = snap.data();
+      const playerCount = Object.keys(data.players || {}).length;
+      if (!data.players[currentUser.uid] && playerCount >= 8) {
+        return alert("방 인원이 가득 찼습니다 (최대 8명).");
+      }
+      if (data.status !== "LOBBY" && !data.players[currentUser.uid]) {
+        return alert("이미 게임이 진행 중인 방입니다.");
+      }
+
+      if (!data.players[currentUser.uid]) {
+        await updateDoc(roomRef, {
+          [`players.${currentUser.uid}`]: {
+            uid: currentUser.uid,
+            name,
+            score: 0,
+            pieces: 1,
+            envelope: [],
+            usedWords: [],
+            hiddenWord: "",
+            customTopic: "",
+            crawledContext: null,
+            ready: false
+          }
+        });
+      }
+
+      enterWorkspace(code);
+    };
+
+    function enterWorkspace(code) {
+      currentRoomCode = code;
+      document.getElementById("entryScreen").classList.add("hidden");
+      document.getElementById("workspaceScreen").classList.remove("hidden");
+      document.getElementById("workspaceScreen").classList.add("grid");
+      document.getElementById("headerControls").classList.remove("hidden");
+      document.getElementById("headerControls").classList.add("flex");
+      document.getElementById("hdrRoomCode").textContent = code;
+
+      const roomRef = doc(db, "rooms", code);
+      if (roomUnsubscribe) roomUnsubscribe();
+      roomUnsubscribe = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        roomData = snap.data();
+        selectedLobbyMode = roomData.gameMode || "CLASSIC";
+        if (roomData.apiKey && !localApiKey) {
+          localApiKey = roomData.apiKey;
+        }
+        renderAll();
+      });
+
+      const chatCol = collection(db, "rooms", code, "messages");
+      const q = query(chatCol, orderBy("clientTime", "desc"), limit(200));
+      if (chatUnsubscribe) chatUnsubscribe();
+      chatUnsubscribe = onSnapshot(q, (snapshot) => {
+        const docs = snapshot.docs.map(d => d.data()).reverse();
+        renderChat(docs);
+      });
+
+      startLocalTimerLoop();
+    }
+
+    function renderAll() {
+      if (!roomData) return;
+      const isHost = roomData.hostId === currentUser.uid;
+      document.getElementById("hostForceNextBtn").classList.toggle("hidden", !isHost || roomData.status === "LOBBY");
+      document.getElementById("hostResetBtn").classList.toggle("hidden", !isHost);
+
+      const playersList = Object.values(roomData.players || {});
+      document.getElementById("onlineCountBadge").textContent = `${playersList.length}명 접속`;
+
+      renderScoreboard(playersList);
+      renderStage(playersList, isHost);
+    }
+
+    function renderScoreboard(playersList) {
+      const grid = document.getElementById("scoreboardGrid");
+      const currentSetterUid = roomData.setterOrder?.[roomData.turnIndex];
+
+      grid.innerHTML = playersList.map(p => {
+        const isMe = p.uid === currentUser.uid;
+        const isSetter = (roomData.status === "HINT_PHASE" || roomData.status === "GUESS_PHASE") && p.uid === currentSetterUid;
+        return `
+          <div class="rounded-xl p-2.5 border ${isSetter ? 'border-amber-400 bg-amber-500/10' : isMe ? 'border-slate-600 bg-slate-900/90' : 'border-slate-800 bg-slate-950/70'} flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-xs truncate ${isMe ? 'text-amber-300' : 'text-slate-200'}">
+                ${escapeHtml(p.name)} ${isMe ? '(나)' : ''}
+              </span>
+              ${isSetter ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-400 text-black font-black shrink-0">출제자</span>' : ''}
+              ${p.uid === roomData.hostId && !isSetter ? '<span class="text-[10px] text-slate-500 shrink-0">방장</span>' : ''}
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800/80">
+              <span class="font-mono-num text-sm font-black text-white">${p.score}<span class="text-[10px] text-slate-400 font-normal ml-0.5">점</span></span>
+              <span class="font-mono-num text-xs font-bold text-amber-400">◆ ${p.pieces}<span class="text-[10px] text-slate-400 font-normal">피스</span></span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.selectLobbyGameMode = async function (mode) {
+      if (!roomData || roomData.hostId !== currentUser.uid) return;
+      selectedLobbyMode = mode;
+      await updateDoc(doc(db, "rooms", currentRoomCode), {
+        gameMode: mode
+      });
+    };
+
+    function renderStage(playersList, isHost) {
+      const container = document.getElementById("arenaStageContainer");
+      const roundBadge = document.getElementById("roundBadge");
+      const phaseBadge = document.getElementById("phaseBadge");
+      const timerBox = document.getElementById("timerBox");
+
+      const status = roomData.status;
+      const mult = roomData.round === 2 ? 2 : 1;
+      const gameMode = roomData.gameMode || "CLASSIC";
+      const isCustomMode = gameMode === "CUSTOM_TOPIC";
+      const hasApiKey = Boolean(localApiKey || roomData.apiKey);
+
+      if (status === "LOBBY") {
+        roundBadge.textContent = "LOBBY";
+        phaseBadge.textContent = "대기실 · 게임 모드 선택 및 참가자 대기";
+        timerBox.classList.add("hidden");
+
+        container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-4 space-y-5">
+            <div>
+              <h2 class="text-xl font-black text-white">데블스 플랜: 히든워드 아레나</h2>
+              <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+                총 2라운드 · 1~3차 힌트(최대 10개 / 95.0% 돌파 종료) · 2라운드 승점 2배
+              </p>
+            </div>
+
+            <!-- 게임 방식 선택 카드 -->
+            <div class="w-full max-w-xl text-left space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-300">출제 방식 선택</span>
+                <span class="text-[11px] text-slate-400">${isHost ? '방장이 시작 모드를 선택하세요' : '방장이 선택한 모드가 실시간 반영됩니다'}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" ${isHost ? `onclick="selectLobbyGameMode('CLASSIC')"` : 'disabled'}
+                  class="mode-card rounded-xl p-3.5 text-left ${gameMode === 'CLASSIC' ? 'mode-card-active' : 'opacity-75'}">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-black text-amber-300">① 기존 모드 (딜러룸 봉투)</span>
+                    ${gameMode === 'CLASSIC' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-black font-black">선택됨</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-300 leading-relaxed">
+                    딜러룸 랜덤 봉투 속 5개의 한글 명사 중 1개를 선택하고, 2라운드에서는 남은 4개 중 1개를 선택합니다.
+                  </p>
+                </button>
+
+                <button type="button" ${isHost ? `onclick="selectLobbyGameMode('CUSTOM_TOPIC')"` : 'disabled'}
+                  class="mode-card rounded-xl p-3.5 text-left ${gameMode === 'CUSTOM_TOPIC' ? 'mode-card-active' : 'opacity-75'}">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-xs font-black text-sky-300">② 사용자 정의 모드 (구글 검색 연동)</span>
+                    ${gameMode === 'CUSTOM_TOPIC' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-400 text-black font-black">선택됨</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-300 leading-relaxed">
+                    사용자가 직접 <b>주제와 정답 단어(영단어·줄임말·숫자 허용)</b>를 입력합니다. 실시간 구글 검색으로 주제를 파악해 유사도를 판별하고 주제를 공개합니다.
+                  </p>
+                </button>
+              </div>
+              ${gameMode === 'CUSTOM_TOPIC' && !hasApiKey ? `
+                <div class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5">
+                  💡 상단 <b>[🔑 Gemini API]</b>에 키를 등록하면 구글 실시간 검색(나무위키·영단어·숫자 키워드 포함)이 100% 가동됩니다.
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 w-full max-w-md">
+              <div class="text-[11px] text-slate-400 mb-0.5">초대 방 코드</div>
+              <div class="font-mono-num text-2xl font-black tracking-[0.25em] text-amber-400">${roomData.code}</div>
+              <button onclick="copyInviteLink()" class="mt-2 px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 border border-amber-500/30">
+                🔗 초대 링크 & 코드 복사하기
+              </button>
+            </div>
+
+            ${isHost ? `
+              <button onclick="hostStartGame()" ${playersList.length < 2 ? 'disabled' : ''} class="gold-btn px-8 py-3.5 rounded-xl text-sm shadow-xl">
+                ${playersList.length < 2 ? '최소 2명 이상 입장 시 시작 가능' : `${gameMode === 'CUSTOM_TOPIC' ? '사용자 정의 모드' : '기존 모드'}로 시작하기 (${playersList.length}명)`}
+              </button>
+            ` : `
+              <div class="text-xs text-amber-300/80 animate-pulse">방장이 게임을 시작하기를 기다리고 있습니다...</div>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // 1단계 A: 기존 모드 - 딜러룸 봉투 단어 선택
+      if (status === "ENVELOPE_SELECT") {
+        roundBadge.textContent = `ROUND ${roomData.round} / 2 · 기존 모드`;
+        phaseBadge.textContent = roomData.round === 1
+          ? "딜러룸 입장 · 봉투 속 5개 명사 중 1라운드 히든워드 선택"
+          : "2라운드 딜러룸 · 남은 4개 명사 중 2라운드 히든워드 선택 (승점 2배)";
+        timerBox.classList.add("hidden");
+
+        const me = roomData.players[currentUser.uid];
+        const availableWords = (me.envelope || []).filter(w => !(me.usedWords || []).includes(w));
+        const readyCount = playersList.filter(p => p.ready).length;
+
+        if (!selectedEnvelopeWord || !availableWords.includes(selectedEnvelopeWord)) {
+          selectedEnvelopeWord = availableWords[0];
+        }
+
+        container.innerHTML = `
+          <div class="space-y-5 my-auto">
+            <div class="text-center">
+              <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                DEALER'S ROOM · SECRET ENVELOPE
+              </span>
+              <h2 class="text-lg md:text-xl font-black text-white mt-2">
+                ${roomData.round === 1 ? '봉투 속 5개의 명사 중 하나를 선택하세요' : '1라운드에서 쓰지 않은 4개의 명사 중 하나를 선택하세요'}
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">선택한 단어는 본인의 히든워드가 되며, 다른 플레이어에게는 절대 공개되지 않습니다.</p>
+            </div>
+
+            ${me.ready ? `
+              <div class="rounded-2xl bg-slate-950/90 border border-emerald-500/40 p-6 text-center space-y-2">
+                <div class="text-emerald-400 font-black text-sm">✓ 히든워드 봉인 완료</div>
+                <div class="text-2xl font-black text-amber-400 tracking-wider">「 ${escapeHtml(me.hiddenWord)} 」</div>
+                <p class="text-xs text-slate-400 pt-2">다른 플레이어 선택 대기 중 (${readyCount} / ${playersList.length}명 완료)</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 sm:grid-cols-${availableWords.length} gap-3">
+                ${availableWords.map(word => `
+                  <button onclick="selectEnvelopeCard('${word}')"
+                    class="envelope-card rounded-xl p-4 text-center cursor-pointer ${selectedEnvelopeWord === word ? 'envelope-selected' : ''}">
+                    <div class="text-[10px] text-amber-400/70 font-mono-num mb-1">NOUN</div>
+                    <div class="text-base md:text-lg font-black text-white">${word}</div>
+                  </button>
+                `).join("")}
+              </div>
+
+              <div class="text-center pt-2">
+                <button onclick="confirmHiddenWord()" class="gold-btn px-8 py-3 rounded-xl text-sm">
+                  「 ${selectedEnvelopeWord} 」 히든워드로 확정
+                </button>
+              </div>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // 1단계 B: 사용자 정의 모드 - 주제 및 정답 단어(한글·영단어·영어 줄임말·숫자) 직접 입력 + 구글 검색 맥락 분석
+      if (status === "CUSTOM_INPUT") {
+        roundBadge.textContent = `ROUND ${roomData.round} / 2 · 구글 검색 사용자 정의 모드`;
+        phaseBadge.textContent = `${roomData.round}라운드 출제 주제 및 정답 단어 설정`;
+        timerBox.classList.add("hidden");
+
+        const me = roomData.players[currentUser.uid];
+        const readyCount = playersList.filter(p => p.ready).length;
+
+        container.innerHTML = `
+          <div class="space-y-5 my-auto max-w-lg mx-auto w-full">
+            <div class="text-center">
+              <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold">
+                GOOGLE SEARCH GROUNDING · CUSTOM TOPIC
+              </span>
+              <h2 class="text-lg md:text-xl font-black text-white mt-2">
+                ${roomData.round}라운드 주제와 정답 단어를 입력하세요
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                입력한 주제와 단어를 <b>구글 실시간 검색</b>으로 분석해 맥락을 파악하며,<br>
+                본인의 출제 차례가 되면 설정한 <b class="text-sky-300">주제</b>가 모든 플레이어에게 공개됩니다.
+              </p>
+            </div>
+
+            ${me.ready ? `
+              <div class="rounded-2xl bg-slate-950/90 border border-emerald-500/40 p-5 text-center space-y-2.5">
+                <div class="text-emerald-400 font-black text-sm">✓ 구글 검색 맥락 분석 및 히든워드 봉인 완료</div>
+                <div class="inline-block px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs text-sky-300">
+                  설정 주제: <b>${escapeHtml(me.customTopic)}</b>
+                </div>
+                <div class="text-2xl font-black text-amber-400 tracking-wider">「 ${escapeHtml(me.hiddenWord)} 」</div>
+                ${me.crawledContext?.summaryText ? `
+                  <div class="text-[11px] text-slate-400 bg-slate-900/90 rounded-lg p-2.5 text-left border border-slate-800 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sky-400 font-bold">[수집된 웹 검색 맥락]</span>
+                      <span class="text-[10px] text-slate-500">${me.crawledContext.sourceType === 'GOOGLE_SEARCH' ? 'Google Search 연동' : '백과 폴백'}</span>
+                    </div>
+                    <p class="line-clamp-3 leading-relaxed">${escapeHtml(me.crawledContext.summaryText)}</p>
+                  </div>
+                ` : ''}
+                <p class="text-xs text-slate-400 pt-1">다른 플레이어 입력 대기 중 (${readyCount} / ${playersList.length}명 완료)</p>
+              </div>
+            ` : `
+              <form onsubmit="confirmCustomTopicAndWord(event)" class="rounded-2xl bg-slate-950/90 border border-sky-500/30 p-5 space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-sky-300 mb-1.5">1. 공개될 주제 입력 (예: 리그오브레전드, IT용어, 역사연도, 영화)</label>
+                  <input id="customTopicInput" type="text" maxlength="24" placeholder="주제를 입력하세요 (추론 시 모두에게 공개됨)"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-sky-400 focus:outline-none text-sm text-white" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-amber-300 mb-1.5">2. 비밀 정답 히든워드 (한글 · 영단어 · 영어 줄임말 · 숫자 허용)</label>
+                  <input id="customWordInput" type="text" maxlength="20" placeholder="예: 페이커, T1, MVP, GPT4, 1988"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+                  <p class="text-[11px] text-slate-500 mt-1">※ 사용자 정의 모드에서는 한글, 영단어, 영어 줄임말, 숫자를 모두 사용할 수 있습니다.</p>
+                </div>
+
+                <button id="customConfirmBtn" type="submit" class="w-full gold-btn py-3 rounded-xl text-sm">
+                  🔍 구글 검색 맥락 분석 및 확정
+                </button>
+              </form>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      const setterUid = roomData.setterOrder[roomData.turnIndex];
+      const setter = roomData.players[setterUid];
+      const isSetter = setterUid === currentUser.uid;
+      const hints = roomData.hints || [];
+      const activeCustomTopic = isCustomMode ? setter?.customTopic : "";
+
+      // 출제자는 내림차순, 상대방(추론자)은 유사도 오름차순으로 정렬
+      const sortFn = isSetter ? (a, b) => b.score - a.score : (a, b) => a.score - b.score;
+      const zone95 = hints.filter(h => h.score >= 95.0).sort(sortFn);
+      const zoneUnder = hints.filter(h => h.score < 95.0).sort(sortFn);
+
+      // 2단계: 출제자 힌트 제시
+      if (status === "HINT_PHASE") {
+        roundBadge.textContent = `ROUND ${roomData.round} (${mult}배) · ${roomData.turnIndex + 1}/${roomData.setterOrder.length}번 출제자`;
+        phaseBadge.textContent = `제 ${roomData.subStage}차 힌트 제시 중 (출제자: ${setter?.name})`;
+        timerBox.classList.remove("hidden");
+        document.getElementById("timerLabel").textContent = roomData.isAnalyzing ? "AI 분석 일시정지" : "힌트 제한시간";
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            ${activeCustomTopic ? `
+              <div class="rounded-xl bg-sky-950/50 border border-sky-400/50 px-4 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-sky-400 text-black font-black text-[11px]">출제자 선정 주제</span>
+                  <span class="font-black text-sm md:text-base text-sky-200">「 ${escapeHtml(activeCustomTopic)} 」</span>
+                </div>
+                <span class="text-[11px] text-sky-300/80">🔍 영단어·약어·숫자 허용</span>
+              </div>
+            ` : ''}
+
+            <div class="rounded-xl bg-slate-950/90 border border-amber-500/30 p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] text-amber-400 font-bold">현재 출제자: ${escapeHtml(setter?.name || '')}</span>
+                <div class="text-xs text-slate-300 mt-0.5">
+                  제 <b class="text-white">${roomData.subStage}차</b> 힌트 · 누적 공개 <b>${hints.length} / 10개</b> (95.0% 이상 시 즉시 종료)
+                </div>
+              </div>
+              ${isSetter ? `
+                <div class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/50 text-right">
+                  <span class="text-[10px] text-amber-300 block">내 히든워드 (비공개)</span>
+                  <span class="font-black text-base text-amber-400">${escapeHtml(setter.hiddenWord)}</span>
+                </div>
+              ` : `
+                <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-400">
+                  히든워드: <b class="text-slate-200">??? (비공개)</b>
+                </div>
+              `}
+            </div>
+
+            ${renderSplitSimilarityBoard(zone95, zoneUnder, isSetter)}
+
+            ${isSetter ? `
+              <form onsubmit="submitHintWord(event)" class="bg-slate-950/90 border border-amber-500/40 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-amber-300">
+                    ${isCustomMode ? '힌트 단어 입력 (한글 · 영단어 · 영어 줄임말 · 숫자 허용)' : '힌트 단어 입력 (한글 명사 / 한글+숫자 명사 · 입력 즉시 공개)'}
+                  </span>
+                  <span class="text-slate-400">남은 횟수: ${10 - hints.length}회</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="hintWordInput" type="text" maxlength="20"
+                    placeholder="${isCustomMode ? '예: 프로게이머, T1, LCK, 2024 (한글/영단어/약어/숫자)' : '예: 빛, 그림자, 24시간 (한글 명사)'}"
+                    ${roomData.isAnalyzing ? 'disabled' : ''}
+                    class="flex-1 px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+                  <button type="submit" ${roomData.isAnalyzing ? 'disabled' : ''} class="gold-btn px-5 py-2.5 rounded-lg text-xs shrink-0">
+                    ${roomData.isAnalyzing ? 'AI 판별 중...' : '힌트 공개'}
+                  </button>
+                </div>
+              </form>
+            ` : `
+              <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 text-center text-xs text-slate-300">
+                출제자 <b class="text-amber-300">${escapeHtml(setter?.name || '')}</b>님이 힌트 단어를 제시하고 있습니다.<br>
+                <span class="text-slate-400">95.0% 이상 단어가 나오거나 10개가 채워지면 4분간 정답 추론이 시작됩니다.</span>
+              </div>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // 3단계: 힌트 종료 후 동시 정답 추론
+      if (status === "GUESS_PHASE") {
+        const otherPlayers = playersList.filter(p => p.uid !== setterUid);
+        const submittedCount = otherPlayers.filter(p => roomData.guesses?.[p.uid]).length;
+        const myGuess = roomData.guesses?.[currentUser.uid];
+        const me = roomData.players[currentUser.uid];
+
+        roundBadge.textContent = `ROUND ${roomData.round} (${mult}배) · 제 ${roomData.subStage}차 추론`;
+        phaseBadge.textContent = `정답 동시 제출 단계 (${submittedCount} / ${otherPlayers.length}명 제출 완료)`;
+        timerBox.classList.remove("hidden");
+        document.getElementById("timerLabel").textContent = "정답 제출 제한시간";
+
+        container.innerHTML = `
+          <div class="space-y-4">
+            ${activeCustomTopic ? `
+              <div class="rounded-xl bg-sky-950/50 border border-sky-400/50 px-4 py-2 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-sky-400 text-black font-black text-[11px]">출제자 선정 주제</span>
+                  <span class="font-black text-sm text-sky-200">「 ${escapeHtml(activeCustomTopic)} 」</span>
+                </div>
+                <span class="text-[11px] text-sky-300/80">한글 · 영단어 · 약어 · 숫자 가능</span>
+              </div>
+            ` : ''}
+
+            <div class="rounded-xl bg-rose-950/30 border border-rose-500/40 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs">
+                <span class="font-black text-rose-300">힌트 제시 종료!</span>
+                <span class="text-slate-300 ml-1">모든 플레이어는 4분 안에 정답을 입력해 동시에 공개합니다.</span>
+              </div>
+              <span class="text-xs font-mono-num text-amber-300">방어 배점: +${roomData.subStage * mult}점</span>
+            </div>
+
+            ${renderSplitSimilarityBoard(zone95, zoneUnder, isSetter)}
+
+            ${isSetter ? `
+              <div class="rounded-xl bg-slate-950/90 border border-amber-500/30 p-4 text-center space-y-1">
+                <div class="text-xs text-amber-300 font-bold">당신은 이번 턴 출제자입니다 (히든워드: ${escapeHtml(setter.hiddenWord)})</div>
+                <p class="text-xs text-slate-400">다른 플레이어들이 정답을 작성 중입니다. (${submittedCount} / ${otherPlayers.length}명 완료)</p>
+              </div>
+            ` : myGuess ? `
+              <div class="rounded-xl bg-slate-950/90 border border-emerald-500/40 p-4 text-center space-y-1.5">
+                <div class="text-xs font-bold text-emerald-400">✓ 정답 봉인 완료 (전원 제출 또는 시간 종료 시 동시 공개)</div>
+                <div class="text-base font-black text-white">제출 단어: ${myGuess.words.map(escapeHtml).join(" , ")}</div>
+                <div class="text-[11px] text-slate-400">현재 제출 현황: ${submittedCount} / ${otherPlayers.length}명</div>
+              </div>
+            ` : `
+              <form onsubmit="submitPlayerGuess(event)" class="bg-slate-950/95 border border-amber-500/40 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-amber-300">
+                    ${isCustomMode ? '히든워드 정답 제출 (한글 · 영단어 · 영어 줄임말 · 숫자 허용)' : '히든워드 정답 제출 (한글 명사)'}
+                  </span>
+                  ${me.pieces > 0 ? `
+                    <label class="flex items-center gap-1.5 text-xs text-amber-200 cursor-pointer bg-amber-500/15 px-2.5 py-1 rounded-lg border border-amber-500/30">
+                      <input id="usePieceCheckbox" type="checkbox" onchange="togglePieceHint()" class="accent-amber-400" />
+                      <span>◆ 피스 1개 사용 (띄어쓰기로 2개 단어 제출)</span>
+                    </label>
+                  ` : `<span class="text-[11px] text-slate-500">보유 피스 0개 (1개 단어만 제출 가능)</span>`}
+                </div>
+
+                <div class="flex gap-2">
+                  <input id="guessWordInput" type="text" maxlength="35"
+                    placeholder="정답 단어 1개 입력 (피스 체크 시: 단어1 단어2)"
+                    class="flex-1 px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+                  <button type="submit" class="gold-btn px-5 py-2.5 rounded-lg text-xs shrink-0">정답 봉인</button>
+                </div>
+                <p id="pieceGuideText" class="text-[11px] text-slate-400">※ 피스는 히든워드당 최대 1회 사용 가능하며, 맞히면 승점 +${1 * mult}점과 피스 +1개를 획득합니다.</p>
+              </form>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // 4단계: 동시 공개 결과 브리핑
+      if (status === "TURN_RESULT") {
+        const res = roomData.lastResultSummary || {};
+        roundBadge.textContent = `ROUND ${roomData.round} · 결과 공개`;
+        phaseBadge.textContent = `제 ${roomData.subStage}차 추론 결과 브리핑`;
+        timerBox.classList.add("hidden");
+
+        container.innerHTML = `
+          <div class="space-y-4 my-auto">
+            <div class="rounded-2xl bg-slate-950 border ${res.anyMatched ? 'border-emerald-500/50' : 'border-amber-500/50'} p-4 text-center">
+              ${res.topic ? `<div class="text-[11px] text-sky-300 font-bold mb-1">주제: 「 ${escapeHtml(res.topic)} 」</div>` : ''}
+              <div class="text-xs font-bold ${res.anyMatched ? 'text-emerald-400' : 'text-amber-400'}">
+                ${res.anyMatched ? '🎯 히든워드 적중! 출제자 턴 종료' : `🛡️ 전원 오답! 출제자 ${escapeHtml(res.setterName || '')} 방어 성공 (+${res.setterPoints}점)`}
+              </div>
+              <div class="text-xl font-black text-white mt-1">
+                ${res.revealHiddenWord ? `정답 히든워드: 「 ${escapeHtml(res.hiddenWord || '')} 」` : '히든워드는 다음 차수까지 비공개 유지됩니다'}
+              </div>
+              <p class="text-xs text-slate-400 mt-1">${escapeHtml(res.nextStepDesc || '')}</p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-slate-300">플레이어 동시 공개 답안 및 유사도</div>
+              ${(res.entries || []).map(item => `
+                <div class="rounded-xl p-3 bg-slate-900/90 border ${item.matched ? 'border-emerald-500 bg-emerald-950/20' : 'border-slate-800'} flex items-center justify-between gap-2">
+                  <div>
+                    <span class="font-bold text-xs text-white">${escapeHtml(item.name)}</span>
+                    ${item.usedPiece ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">◆ 피스 사용</span>' : ''}
+                    <div class="text-xs text-slate-300 mt-0.5">
+                      제출: <b>${item.words.length ? item.words.map(escapeHtml).join(' / ') : '(미제출)'}</b>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    ${item.matched
+                      ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-black font-black text-xs">정답 적중 (+${1 * mult}점, +1피스)</span>`
+                      : `<span class="font-mono-num text-sm font-bold text-slate-300">최고 ${item.bestScore.toFixed(1)}%</span>`
+                    }
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="text-center pt-2">
+              ${isHost ? `
+                <button onclick="hostProceedAfterResult()" class="gold-btn px-7 py-3 rounded-xl text-xs">
+                  다음 단계로 진행하기 ▶
+                </button>
+              ` : `
+                <span class="text-xs text-slate-400">방장이 다음 단계로 진행하기를 기다리고 있습니다...</span>
+              `}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 5단계: 최종 우승 결과
+      if (status === "GAME_OVER") {
+        roundBadge.textContent = "FINAL RESULT";
+        phaseBadge.textContent = "총 2라운드 종료 · 최종 순위";
+        timerBox.classList.add("hidden");
+
+        const sorted = [...playersList].sort((a, b) => b.score - a.score || b.pieces - a.pieces);
+        const winner = sorted[0];
+
+        container.innerHTML = `
+          <div class="space-y-5 my-auto text-center py-4">
+            <div>
+              <div class="text-4xl mb-2">👑</div>
+              <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-black">THE DEVIL'S PLAN WINNER</span>
+              <h2 class="text-2xl font-black text-white mt-2">${escapeHtml(winner?.name || '')} 최종 우승!</h2>
+              <p class="text-xs text-slate-400 mt-1">최종 승점 ${winner?.score}점 · 보유 피스 ${winner?.pieces}개</p>
+            </div>
+
+            <div class="max-w-md mx-auto space-y-2 text-left">
+              ${sorted.map((p, idx) => `
+                <div class="flex items-center justify-between px-4 py-3 rounded-xl ${idx === 0 ? 'bg-amber-500/15 border border-amber-400' : 'bg-slate-900/90 border border-slate-800'}">
+                  <div class="flex items-center gap-3">
+                    <span class="font-mono-num font-black text-sm ${idx === 0 ? 'text-amber-400' : 'text-slate-500'}">#${idx + 1}</span>
+                    <span class="font-bold text-sm text-white">${escapeHtml(p.name)}</span>
+                  </div>
+                  <div class="font-mono-num text-xs">
+                    <b class="text-amber-300 text-sm">${p.score}점</b> <span class="text-slate-400 ml-1">(◆${p.pieces})</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            ${isHost ? `
+              <button onclick="hostResetRoom()" class="gold-btn px-6 py-3 rounded-xl text-xs">🔄 새 게임 준비 (대기실로 리셋)</button>
+            ` : ''}
+          </div>
+        `;
+      }
+    }
+
+    function renderSplitSimilarityBoard(zone95, zoneUnder, isSetter) {
+      const sortBadge = isSetter
+        ? `<span class="text-[10px] text-amber-400/80">출제자 뷰 (내림차순 ↓)</span>`
+        : `<span class="text-[10px] text-sky-400/80">유사도 오름차순 ↑</span>`;
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-rose-950/20 border border-rose-500/40 p-3 min-h-[190px] flex flex-col ${zone95.length ? 'zone-95-glow' : ''}">
+            <div class="flex items-center justify-between border-b border-rose-500/25 pb-2 mb-2">
+              <span class="text-xs font-black text-rose-400">🔥 95.0% ~ 99.9% (임계 돌파)</span>
+              <span class="font-mono-num text-[11px] text-rose-300">${zone95.length}개</span>
+            </div>
+            <div class="flex-1 space-y-1.5 overflow-y-auto max-h-[210px]">
+              ${zone95.length === 0
+                ? `<div class="h-full flex items-center justify-center text-[11px] text-rose-300/40 py-8">95.0% 이상 근접 단어 없음</div>`
+                : zone95.map(h => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/40">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-black text-sm text-white">${escapeHtml(h.word)}</span>
+                      ${h.isAutoTop ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-400 text-black font-bold">AI최고근접</span>' : ''}
+                    </div>
+                    <span class="font-mono-num font-black text-sm text-rose-300">${h.score.toFixed(1)}%</span>
+                  </div>
+                `).join("")}
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-950/85 border border-slate-800 p-3 min-h-[190px] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-black text-sky-400">📡 94.9% ~ 00.0%</span>
+                ${sortBadge}
+              </div>
+              <span class="font-mono-num text-[11px] text-slate-400">${zoneUnder.length}개</span>
+            </div>
+            <div class="flex-1 space-y-1.5 overflow-y-auto max-h-[210px]">
+              ${zoneUnder.length === 0
+                ? `<div class="h-full flex items-center justify-center text-[11px] text-slate-600 py-8">공개된 힌트 단어가 없습니다</div>`
+                : zoneUnder.map(h => {
+                  const barColor = h.score >= 75 ? 'text-amber-300' : h.score >= 45 ? 'text-sky-300' : 'text-slate-400';
+                  return `
+                    <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800/90">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] text-slate-500 font-mono-num">[${h.subStage}차]</span>
+                        <span class="font-bold text-xs text-slate-200">${escapeHtml(h.word)}</span>
+                        ${h.isAutoTop ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-400 text-black font-bold">AI최고근접</span>' : ''}
+                      </div>
+                      <span class="font-mono-num font-bold text-xs ${barColor}">${h.score.toFixed(1)}%</span>
+                    </div>
+                  `;
+                }).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.hostStartGame = async function () {
+      if (!roomData || roomData.hostId !== currentUser.uid) return;
+      const uids = Object.keys(roomData.players);
+      if (uids.length < 2) return alert("최소 2명 이상 필요합니다.");
+
+      const mode = roomData.gameMode || "CLASSIC";
+      const shuffledOrder = [...uids].sort(() => Math.random() - 0.5);
+      const updatedPlayers = {};
+      uids.forEach(uid => {
+        updatedPlayers[uid] = {
+          ...roomData.players[uid],
+          score: 0,
+          pieces: 1,
+          envelope: mode === "CLASSIC" ? pickRandomNouns(5) : [],
+          usedWords: [],
+          hiddenWord: "",
+          customTopic: "",
+          crawledContext: null,
+          ready: false
+        };
+      });
+
+      await updateDoc(doc(db, "rooms", currentRoomCode), {
+        status: mode === "CUSTOM_TOPIC" ? "CUSTOM_INPUT" : "ENVELOPE_SELECT",
+        round: 1,
+        turnIndex: 0,
+        subStage: 1,
+        setterOrder: shuffledOrder,
+        players: updatedPlayers,
+        hints: [],
+        guesses: {},
+        lastResultSummary: null
+      });
+    };
+
+    window.selectEnvelopeCard = function (word) {
+      selectedEnvelopeWord = word;
+      renderAll();
+    };
+
+    window.confirmHiddenWord = async function () {
+      if (!selectedEnvelopeWord || !roomData) return;
+      const uid = currentUser.uid;
+      const me = roomData.players[uid];
+      const nextUsed = [...(me.usedWords || []), selectedEnvelopeWord];
+
+      const roomRef = doc(db, "rooms", currentRoomCode);
+      await updateDoc(roomRef, {
+        [`players.${uid}.hiddenWord`]: selectedEnvelopeWord,
+        [`players.${uid}.usedWords`]: nextUsed,
+        [`players.${uid}.ready`]: true
+      });
+
+      const snap = await getDoc(roomRef);
+      const fresh = snap.data();
+      const allReady = Object.values(fresh.players).every(p => p.ready);
+      if (allReady && fresh.status === "ENVELOPE_SELECT") {
+        await updateDoc(roomRef, {
+          status: "HINT_PHASE",
+          turnIndex: 0,
+          subStage: 1,
+          hints: [],
+          guesses: {},
+          phaseEndTime: Date.now() + 5 * 60 * 1000
+        });
+      }
+    };
+
+    // 사용자 정의 모드: 주제 + 정답 단어(한글·영단어·영어 줄임말·숫자 허용) 입력 후 구글 실시간 검색 맥락 분석 및 확정
+    window.confirmCustomTopicAndWord = async function (e) {
+      e.preventDefault();
+      if (isSubmitting || !roomData || roomData.status !== "CUSTOM_INPUT") return;
+
+      const topic = document.getElementById("customTopicInput").value.trim();
+      const word = document.getElementById("customWordInput").value.trim();
+
+      if (!topic || topic.length < 1) {
+        return alert("출제할 주제를 입력해주세요.");
+      }
+      if (!isValidWordForMode(word, true)) {
+        return alert("정답 히든워드는 공백·특수문자 없는 한글, 영단어, 영어 줄임말 또는 숫자로 입력해주세요.");
+      }
+
+      const uid = currentUser.uid;
+      const me = roomData.players[uid];
+      const normWord = normalizeWord(word);
+      if ((me.usedWords || []).some(u => normalizeWord(u) === normWord)) {
+        return alert("1라운드에 이미 사용했던 단어는 2라운드에 다시 사용할 수 없습니다.");
+      }
+
+      const btn = document.getElementById("customConfirmBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "🔍 구글 검색으로 주제 및 단어 맥락 분석 중...";
+      }
+
+      isSubmitting = true;
+      try {
+        const crawledContext = await crawlWebContextForTopicAndWord(topic, word);
+        const nextUsed = [...(me.usedWords || []), word];
+
+        const roomRef = doc(db, "rooms", currentRoomCode);
+        await updateDoc(roomRef, {
+          [`players.${uid}.customTopic`]: topic,
+          [`players.${uid}.hiddenWord`]: word,
+          [`players.${uid}.crawledContext`]: crawledContext,
+          [`players.${uid}.usedWords`]: nextUsed,
+          [`players.${uid}.ready`]: true
+        });
+
+        const snap = await getDoc(roomRef);
+        const fresh = snap.data();
+        const allReady = Object.values(fresh.players).every(p => p.ready);
+        if (allReady && fresh.status === "CUSTOM_INPUT") {
+          await updateDoc(roomRef, {
+            status: "HINT_PHASE",
+            turnIndex: 0,
+            subStage: 1,
+            hints: [],
+            guesses: {},
+            phaseEndTime: Date.now() + 5 * 60 * 1000
+          });
+        }
+      } finally {
+        isSubmitting = false;
+      }
+    };
+
+    window.submitHintWord = async function (e) {
+      e.preventDefault();
+      if (isSubmitting || !roomData || roomData.status !== "HINT_PHASE") return;
+      const setterUid = roomData.setterOrder[roomData.turnIndex];
+      if (setterUid !== currentUser.uid) return;
+
+      const isCustomMode = roomData.gameMode === "CUSTOM_TOPIC";
+      const input = document.getElementById("hintWordInput");
+      const word = input.value.trim();
+      const setter = roomData.players[setterUid];
+      const hiddenWord = setter.hiddenWord;
+      const customContext = isCustomMode
+        ? { topic: setter.customTopic, crawled: setter.crawledContext }
+        : null;
+
+      if (!isValidWordForMode(word, isCustomMode)) {
+        return alert(isCustomMode
+          ? "힌트는 공백·특수문자 없는 한글, 영단어, 영어 줄임말 또는 숫자로 입력해주세요."
+          : "힌트는 공백·특수문자 없는 한글 명사(또는 한글+숫자 명사)로만 입력해야 합니다.");
+      }
+      if (normalizeWord(word) === normalizeWord(hiddenWord)) {
+        return alert("정답 히든워드 자체는 힌트로 입력할 수 없습니다.");
+      }
+      if ((roomData.hints || []).some(h => normalizeWord(h.word) === normalizeWord(word))) {
+        return alert("이미 공개된 힌트 단어입니다.");
+      }
+
+      isSubmitting = true;
+      const roomRef = doc(db, "rooms", currentRoomCode);
+      const pausedRemaining = Math.max(1000, (roomData.phaseEndTime || Date.now()) - Date.now());
+
+      await updateDoc(roomRef, { isAnalyzing: true });
+
+      try {
+        const analysis = await evaluateWordSimilarity(hiddenWord, word, customContext);
+        const score = analysis.score;
+        const newHints = [...(roomData.hints || []), {
+          word,
+          score,
+          subStage: roomData.subStage,
+          isAutoTop: false
+        }];
+
+        if (score >= 95.0) {
+          await updateDoc(roomRef, {
+            hints: newHints,
+            isAnalyzing: false,
+            status: "GUESS_PHASE",
+            guesses: {},
+            phaseEndTime: Date.now() + 4 * 60 * 1000
+          });
+        } else if (newHints.length >= 10) {
+          const autoWord = await generateTopClosestNoun(hiddenWord, newHints.map(h => h.word), customContext);
+          const autoScore = Math.max(95.2, Math.min(98.9, autoWord.score));
+          newHints.push({
+            word: autoWord.word,
+            score: autoScore,
+            subStage: roomData.subStage,
+            isAutoTop: true
+          });
+          await updateDoc(roomRef, {
+            hints: newHints,
+            isAnalyzing: false,
+            status: "GUESS_PHASE",
+            guesses: {},
+            phaseEndTime: Date.now() + 4 * 60 * 1000
+          });
+        } else {
+          await updateDoc(roomRef, {
+            hints: newHints,
+            isAnalyzing: false,
+            phaseEndTime: Date.now() + Math.max(1000, pausedRemaining - 500)
+          });
+        }
+      } finally {
+        isSubmitting = false;
+      }
+    };
+
+    window.togglePieceHint = function () {
+      const checked = document.getElementById("usePieceCheckbox")?.checked;
+      const input = document.getElementById("guessWordInput");
+      if (input) {
+        input.placeholder = checked
+          ? "피스 사용 활성: 띄어쓰기로 단어 2개 입력 (예: 단어1 단어2)"
+          : "정답 단어 1개 입력";
+      }
+    };
+
+    window.submitPlayerGuess = async function (e) {
+      e.preventDefault();
+      if (isSubmitting || !roomData || roomData.status !== "GUESS_PHASE") return;
+      const uid = currentUser.uid;
+      const setterUid = roomData.setterOrder[roomData.turnIndex];
+      if (uid === setterUid) return;
+
+      const isCustomMode = roomData.gameMode === "CUSTOM_TOPIC";
+      const me = roomData.players[uid];
+      const setter = roomData.players[setterUid];
+      const usePiece = Boolean(document.getElementById("usePieceCheckbox")?.checked && me.pieces > 0);
+      const raw = document.getElementById("guessWordInput").value.trim();
+
+      if (!raw) return alert("정답 단어를 입력해주세요.");
+
+      let words = raw.split(/\s+/).filter(Boolean);
+      if (!usePiece && words.length > 1) {
+        return alert("피스를 사용하지 않으면 정답 단어를 1개만 입력할 수 있습니다.");
+      }
+      if (usePiece && words.length > 2) {
+        return alert("피스 1개 사용 시 최대 2개의 단어까지만 띄어쓰기로 제출할 수 있습니다.");
+      }
+      if (!words.every(w => isValidWordForMode(w, isCustomMode))) {
+        return alert(isCustomMode
+          ? "모든 답안은 공백·특수문자 없는 한글, 영단어, 영어 줄임말 또는 숫자로 입력해주세요."
+          : "모든 답안은 한글 명사(또는 한글+숫자 명사)로만 입력해야 합니다.");
+      }
+
+      isSubmitting = true;
+      try {
+        const hiddenWord = setter.hiddenWord;
+        const normHidden = normalizeWord(hiddenWord);
+        const customContext = isCustomMode
+          ? { topic: setter.customTopic, crawled: setter.crawledContext }
+          : null;
+        let bestScore = 0;
+        let matched = false;
+
+        for (const w of words) {
+          if (normalizeWord(w) === normHidden) {
+            matched = true;
+            bestScore = 100.0;
+          } else {
+            const res = await evaluateWordSimilarity(hiddenWord, w, customContext);
+            if (res.score > bestScore) bestScore = res.score;
+          }
+        }
+
+        const roomRef = doc(db, "rooms", currentRoomCode);
+        const updates = {
+          [`guesses.${uid}`]: {
+            words,
+            bestScore,
+            usedPiece: usePiece,
+            matched,
+            submittedAt: Date.now()
+          }
+        };
+        if (usePiece) {
+          updates[`players.${uid}.pieces`] = Math.max(0, me.pieces - 1);
+        }
+
+        await updateDoc(roomRef, updates);
+
+        const snap = await getDoc(roomRef);
+        const fresh = snap.data();
+        const nonSetters = Object.keys(fresh.players).filter(id => id !== setterUid);
+        const allSubmitted = nonSetters.every(id => fresh.guesses?.[id]);
+        if (allSubmitted && fresh.status === "GUESS_PHASE") {
+          await finalizeGuessPhase(fresh);
+        }
+      } finally {
+        isSubmitting = false;
+      }
+    };
+
+    async function finalizeGuessPhase(freshData) {
+      const roomRef = doc(db, "rooms", currentRoomCode);
+      const setterUid = freshData.setterOrder[freshData.turnIndex];
+      const setter = freshData.players[setterUid];
+      const hiddenWord = setter.hiddenWord;
+      const mult = freshData.round === 2 ? 2 : 1;
+
+      const updatedPlayers = JSON.parse(JSON.stringify(freshData.players));
+      const entries = [];
+      let anyMatched = false;
+
+      Object.values(freshData.players).forEach(p => {
+        if (p.uid === setterUid) return;
+        const g = freshData.guesses?.[p.uid] || { words: [], bestScore: 0, usedPiece: false, matched: false };
+        if (g.matched) {
+          anyMatched = true;
+          updatedPlayers[p.uid].score += 1 * mult;
+          updatedPlayers[p.uid].pieces += 1;
+        }
+        entries.push({
+          uid: p.uid,
+          name: p.name,
+          words: g.words,
+          bestScore: g.bestScore,
+          usedPiece: g.usedPiece,
+          matched: g.matched
+        });
+      });
+
+      let setterPoints = 0;
+      let nextStepDesc = "";
+      const isLastSubStage = freshData.subStage >= 3;
+
+      if (anyMatched) {
+        nextStepDesc = "정답자가 발생하여 해당 출제자의 턴이 종료됩니다.";
+      } else {
+        setterPoints = freshData.subStage * mult;
+        updatedPlayers[setterUid].score += setterPoints;
+        nextStepDesc = isLastSubStage
+          ? "3차 힌트까지 전원 오답으로 출제자가 최종 방어에 성공했습니다."
+          : `아무도 맞히지 못해 출제자가 +${setterPoints}점을 획득하고 제 ${freshData.subStage + 1}차 힌트로 이어집니다.`;
+      }
+
+      await updateDoc(roomRef, {
+        status: "TURN_RESULT",
+        players: updatedPlayers,
+        phaseEndTime: null,
+        lastResultSummary: {
+          anyMatched,
+          setterName: setter.name,
+          setterPoints,
+          topic: freshData.gameMode === "CUSTOM_TOPIC" ? setter.customTopic : "",
+          hiddenWord,
+          revealHiddenWord: anyMatched || isLastSubStage,
+          nextStepDesc,
+          entries
+        }
+      });
+    }
+
+    window.hostProceedAfterResult = async function () {
+      if (!roomData || roomData.hostId !== currentUser.uid) return;
+      const roomRef = doc(db, "rooms", currentRoomCode);
+      const res = roomData.lastResultSummary || {};
+
+      if (!res.anyMatched && roomData.subStage < 3) {
+        await updateDoc(roomRef, {
+          status: "HINT_PHASE",
+          subStage: roomData.subStage + 1,
+          guesses: {},
+          lastResultSummary: null,
+          phaseEndTime: Date.now() + 5 * 60 * 1000
+        });
+        return;
+      }
+
+      const nextTurn = roomData.turnIndex + 1;
+      if (nextTurn < roomData.setterOrder.length) {
+        await updateDoc(roomRef, {
+          status: "HINT_PHASE",
+          turnIndex: nextTurn,
+          subStage: 1,
+          hints: [],
+          guesses: {},
+          lastResultSummary: null,
+          phaseEndTime: Date.now() + 5 * 60 * 1000
+        });
+        return;
+      }
+
+      if (roomData.round === 1) {
+        const uids = Object.keys(roomData.players);
+        const shuffledOrder = [...uids].sort(() => Math.random() - 0.5);
+        const updatedPlayers = {};
+        uids.forEach(uid => {
+          updatedPlayers[uid] = {
+            ...roomData.players[uid],
+            hiddenWord: "",
+            customTopic: "",
+            crawledContext: null,
+            ready: false
+          };
+        });
+
+        await updateDoc(roomRef, {
+          status: (roomData.gameMode === "CUSTOM_TOPIC") ? "CUSTOM_INPUT" : "ENVELOPE_SELECT",
+          round: 2,
+          turnIndex: 0,
+          subStage: 1,
+          setterOrder: shuffledOrder,
+          players: updatedPlayers,
+          hints: [],
+          guesses: {},
+          lastResultSummary: null,
+          phaseEndTime: null
+        });
+        return;
+      }
+
+      await updateDoc(roomRef, {
+        status: "GAME_OVER",
+        phaseEndTime: null
+      });
+    };
+
+    window.hostForceAdvance = async function () {
+      if (!roomData || roomData.hostId !== currentUser.uid) return;
+      const roomRef = doc(db, "rooms", currentRoomCode);
+
+      if (roomData.status === "ENVELOPE_SELECT") {
+        const updatedPlayers = JSON.parse(JSON.stringify(roomData.players));
+        Object.values(updatedPlayers).forEach(p => {
+          if (!p.ready) {
+            const avail = p.envelope.filter(w => !(p.usedWords || []).includes(w));
+            const pick = avail[0];
+            p.hiddenWord = pick;
+            p.usedWords = [...(p.usedWords || []), pick];
+            p.ready = true;
+          }
+        });
+        await updateDoc(roomRef, {
+          players: updatedPlayers,
+          status: "HINT_PHASE",
+          turnIndex: 0,
+          subStage: 1,
+          hints: [],
+          guesses: {},
+          phaseEndTime: Date.now() + 5 * 60 * 1000
+        });
+      } else if (roomData.status === "CUSTOM_INPUT") {
+        const updatedPlayers = JSON.parse(JSON.stringify(roomData.players));
+        Object.values(updatedPlayers).forEach(p => {
+          if (!p.ready) {
+            const fallbackWord = pickRandomNouns(1, p.usedWords || [])[0];
+            p.customTopic = "자유 주제";
+            p.hiddenWord = fallbackWord;
+            p.usedWords = [...(p.usedWords || []), fallbackWord];
+            p.ready = true;
+          }
+        });
+        await updateDoc(roomRef, {
+          players: updatedPlayers,
+          status: "HINT_PHASE",
+          turnIndex: 0,
+          subStage: 1,
+          hints: [],
+          guesses: {},
+          phaseEndTime: Date.now() + 5 * 60 * 1000
+        });
+      } else if (roomData.status === "HINT_PHASE") {
+        await updateDoc(roomRef, {
+          status: "GUESS_PHASE",
+          isAnalyzing: false,
+          guesses: {},
+          phaseEndTime: Date.now() + 4 * 60 * 1000
+        });
+      } else if (roomData.status === "GUESS_PHASE") {
+        await finalizeGuessPhase(roomData);
+      } else if (roomData.status === "TURN_RESULT") {
+        await hostProceedAfterResult();
+      }
+    };
+
+    window.hostResetRoom = async function () {
+      if (!roomData || roomData.hostId !== currentUser.uid) return;
+      if (!confirm("모든 점수와 진행 상태를 초기화하고 대기실로 돌아가시겠습니까?")) return;
+
+      const updatedPlayers = {};
+      Object.values(roomData.players).forEach(p => {
+        updatedPlayers[p.uid] = {
+          ...p,
+          score: 0,
+          pieces: 1,
+          envelope: [],
+          usedWords: [],
+          hiddenWord: "",
+          customTopic: "",
+          crawledContext: null,
+          ready: false
+        };
+      });
+
+      await updateDoc(doc(db, "rooms", currentRoomCode), {
+        status: "LOBBY",
+        round: 1,
+        turnIndex: 0,
+        subStage: 1,
+        setterOrder: [],
+        players: updatedPlayers,
+        hints: [],
+        guesses: {},
+        phaseEndTime: null,
+        isAnalyzing: false,
+        lastResultSummary: null
+      });
+    };
+
+    function startLocalTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(async () => {
+        if (!roomData || !roomData.phaseEndTime) return;
+        if (roomData.isAnalyzing) return;
+
+        const remainMs = Math.max(0, roomData.phaseEndTime - Date.now());
+        const totalSec = Math.ceil(remainMs / 1000);
+        const min = String(Math.floor(totalSec / 60)).padStart(2, "0");
+        const sec = String(totalSec % 60).padStart(2, "0");
+        const timerEl = document.getElementById("timerValue");
+        if (timerEl) {
+          timerEl.textContent = `${min}:${sec}`;
+          timerEl.className = `font-mono-num text-base font-black ${totalSec <= 20 ? 'text-rose-400 animate-pulse' : 'text-amber-400'}`;
+        }
+
+        if (remainMs === 0 && roomData.hostId === currentUser.uid) {
+          await hostForceAdvance();
+        }
+      }, 400);
+    }
+
+    // AI 유사도 판별 엔진 (구글 검색 맥락 + 3대 요소 통합 분석 · 영단어/약어/숫자 대응)
+    async function evaluateWordSimilarity(targetWord, queryWord, customContext = null) {
+      const topicPrefix = customContext?.topic ? `${customContext.topic}::` : "";
+      const pairKey = topicPrefix + [normalizeWord(targetWord), normalizeWord(queryWord)].sort().join("::");
+      if (roomData?.similarityCache?.[pairKey]) {
+        return roomData.similarityCache[pairKey];
+      }
+
+      let contextObj = customContext?.crawled || null;
+      if (customContext?.topic && !contextObj) {
+        contextObj = await crawlWebContextForTopicAndWord(customContext.topic, targetWord);
+      }
+
+      const activeKey = localApiKey || roomData?.apiKey;
+      let result = null;
+
+      if (activeKey) {
+        try {
+          const webContextBlock = customContext?.topic
+            ? `\n[출제자 설정 주제]: "${customContext.topic}"\n[실시간 구글 검색 맥락 요약]: ${contextObj?.summaryText || "정보 없음"}\n위 주제와 실시간 구글 검색(나무위키·웹 문서 포함)에서 수집된 실제 맥락을 반드시 반영하라. 영단어, 영어 줄임말(약어), 또는 숫자 포함 키워드인 경우 원래 의미와 한국어 대응어까지 함께 고려해 두 단어가 얼마나 가깝게 연결되는지 평가하라.`
+            : "";
+
+          const prompt = `두 키워드 "${targetWord}"(정답)와 "${queryWord}"(비교단어)의 의미적 유사도를 평가하라.${webContextBlock}
+반드시 다음 3가지 기준으로 각각 0~100점을 매기고 가중 평균(의미 45%, 문맥 30%, 관계 25%)으로 최종 score(소수점 1자리, 동일 개념의 다른 표기/약어라도 완전히 같은 단어가 아니면 최대 99.5)를 산출하라:
+1. semantic(의미적 거리: 사전적 정의와 핵심 개념의 중첩도)
+2. context(문맥적 공생: 같은 문장, 주제, 유사 상황에서 함께 쓰이는 빈도)
+3. relation(관계적 구조: 상하위, 반의, 인과, 구성요소, 약어-원어 등 개념망 연결성)
+그리고 rank(전체 어휘 중 예상 근접 순위, 예: "상위 12위" 또는 "상위 1,450위")와 reason(두 단어의 유사도와 관계를 설명하는 간결한 한국어 3문장 배열)을 JSON으로만 응답하라.`;
+
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.15,
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    score: { type: "NUMBER" },
+                    semantic: { type: "NUMBER" },
+                    context: { type: "NUMBER" },
+                    relation: { type: "NUMBER" },
+                    rank: { type: "STRING" },
+                    reason: { type: "ARRAY", items: { type: "STRING" } }
+                  },
+                  required: ["score", "semantic", "context", "relation", "rank", "reason"]
+                }
+              }
+            })
+          });
+
+          const data = await resp.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) {
+            const parsed = JSON.parse(text);
+            result = {
+              score: Math.min(99.5, Math.max(0.1, Number(parsed.score.toFixed(1)))),
+              semantic: Math.round(parsed.semantic),
+              context: Math.round(parsed.context),
+              relation: Math.round(parsed.relation),
+              rank: parsed.rank || "상위 850위",
+              reason: (parsed.reason || []).slice(0, 3)
+            };
+          }
+        } catch (err) {
+          console.warn("Gemini API fallback:", err);
+        }
+      }
+
+      if (!result) {
+        result = fallbackSemanticEngine(targetWord, queryWord, customContext);
+      }
+
+      if (currentRoomCode && roomData) {
+        updateDoc(doc(db, "rooms", currentRoomCode), {
+          [`similarityCache.${pairKey}`]: result
+        }).catch(() => {});
+      }
+
+      return result;
+    }
+
+    function fallbackSemanticEngine(a, b, customContext = null) {
+      const normA = normalizeWord(a);
+      const normB = normalizeWord(b);
+
+      if (normA === normB) {
+        return {
+          score: 100.0, semantic: 100, context: 100, relation: 100, rank: "1위 (정답)",
+          reason: [
+            `‘${a}’와 ‘${b}’는 완전히 동일한 개념과 지시 대상을 가리킵니다.`,
+            "모든 문맥과 발화 상황에서 100% 동일한 의미적 역할을 수행합니다.",
+            "사전적 정의와 관계적 구조가 완벽히 일치합니다."
+          ]
+        };
+      }
+
+      const crawledKeywords = (customContext?.crawled?.extractedKeywords || [])
+        .filter(isPureNounCandidate)
+        .map(normalizeWord);
+      const topicWord = normalizeWord(customContext?.topic || "");
+      const inCrawledKeywords = crawledKeywords.includes(normB);
+      const matchesTopic = topicWord && (topicWord.includes(normB) || normB.includes(topicWord));
+
+      if (SEMANTIC_NEIGHBORS[a]?.includes(b) || SEMANTIC_NEIGHBORS[b]?.includes(a) || inCrawledKeywords) {
+        const high = Number((95.3 + ((normA.length + normB.length) % 4) * 0.8).toFixed(1));
+        return {
+          score: high, semantic: 95, context: 97, relation: 95, rank: "상위 5위 이내",
+          reason: [
+            `‘${a}’와 ‘${b}’는 ${customContext?.topic ? `주제 ‘${customContext.topic}’의 ` : ''}검색 문서 및 핵심 개념 영역에서 직접 연결됩니다.`,
+            "실제 설명 문맥과 연상 장면에서 매우 빈번하게 함께 출현하는 밀접 명사입니다.",
+            "상하위·유의·약어 관계 구조가 직결되어 최상위 근접도를 보입니다."
+          ]
+        };
+      }
+
+      const str = [normA, normB].sort().join("|");
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      const commonChars = [...normA].filter(ch => normB.includes(ch)).length;
+      const topicBonus = matchesTopic ? 22 : 0;
+      const base = (Math.abs(hash) % 52) + 14 + (commonChars * 15) + topicBonus;
+      const score = Math.min(94.2, Number((base + (Math.abs(hash % 10) / 10)).toFixed(1)));
+      const semantic = Math.min(96, Math.round(score * 0.98));
+      const context = Math.min(95, Math.round(score * 1.03));
+      const relation = Math.min(94, Math.round(score * 0.95));
+      const estRank = score >= 80 ? `상위 ${Math.max(12, Math.round((100 - score) * 18))}위` : `상위 ${Math.round((100 - score) * 120)}위`;
+
+      return {
+        score,
+        semantic,
+        context,
+        relation,
+        rank: estRank,
+        reason: [
+          `‘${a}’와 ‘${b}’의 핵심 개념 중첩도는 의미적 거리 기준 ${semantic}점 수준입니다.`,
+          `${customContext?.topic ? `주제 ‘${customContext.topic}’의 ` : ''}문맥적 공생 및 동시 출현 가능성은 ${context}점으로 분석됩니다.`,
+          `연상 네트워크의 관계적 구조 연결성은 ${relation}점이며 종합 유사도는 ${score}%입니다.`
+        ]
+      };
+    }
+
+    // 10회 실패 시 AI 최고 근접 명사 1개 자동 생성 (동사/형용사/어미 차단 및 고유명사·약어·숫자 대응)
+    async function generateTopClosestNoun(hiddenWord, existingWords, customContext = null) {
+      const activeKey = localApiKey || roomData?.apiKey;
+      const isCustom = Boolean(customContext?.topic);
+      const excludedNorm = new Set([...existingWords, hiddenWord].map(normalizeWord));
+
+      if (activeKey) {
+        try {
+          const topicCtx = isCustom
+            ? `\n[주제]: "${customContext.topic}"\n[구글 검색 맥락 요약]: ${customContext?.crawled?.summaryText || ""}\n(사용자 정의 모드이므로 한글 명사, 영단어, 영어 줄임말, 숫자 포함 고유명사 모두 가능)`
+            : "";
+          const prompt = `당신은 한국어 어휘 네트워크 분석 AI입니다.
+정답 키워드 "${hiddenWord}"와 의미적 거리·문맥적 공생·관계적 구조가 가장 가까워서 유사도가 95.5% ~ 98.8% 수준인 다른 ${isCustom ? '순수 명사, 영단어, 영어 약어 또는 숫자 포함 고유명사' : '한글 순수 명사'} 후보 5개를 떠올린 뒤, 그중 가장 정확하고 중복되지 않는 1개를 선택해 반환하세요.${topicCtx}
+[절대 제외 단어]: ${[...excludedNorm].join(", ")}
+
+[엄격한 품사 규칙 - 반드시 준수]:
+1. '가능한', '있는', '없는', '하는', '되는', '새로운', '관련된', '알려진' 같은 형용사·동사 관형형이나 문장의 어미/조사는 절대 출력하지 마세요.
+2. 반드시 사물, 인물, 작품, 장소, 개념을 독립적으로 지칭하는 **명사(또는 고유명사·약어)** 1단어만 공백 없이 출력하세요.
+3. 정답 단어 "${hiddenWord}"와 철자가 같거나 억지로 변형한 단어가 아닌 실제 쓰이는 표현이어야 합니다.
+JSON 형식으로만 응답: {"candidates": ["명사1", "명사2", "명사3"], "score": 96.7}`;
+
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.35,
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    candidates: { type: "ARRAY", items: { type: "STRING" } },
+                    score: { type: "NUMBER" }
+                  },
+                  required: ["candidates", "score"]
+                }
+              }
+            })
+          });
+          const data = await resp.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) {
+            const parsed = JSON.parse(text);
+            const list = Array.isArray(parsed.candidates) ? parsed.candidates : [];
+            const validPick = list
+              .map(w => String(w).trim())
+              .find(w => isValidWordForMode(w, isCustom) && isPureNounCandidate(w) && !excludedNorm.has(normalizeWord(w)));
+
+            if (validPick) {
+              const clampedScore = Math.max(95.3, Math.min(98.9, Number((parsed.score || 96.5).toFixed(1))));
+              return { word: validPick, score: clampedScore };
+            }
+          }
+        } catch (e) {
+          console.warn("generateTopClosestNoun API fallback:", e);
+        }
+      }
+
+      // 1차 폴백: 사전 정의된 시맨틱 이웃 명사
+      const neighbors = (SEMANTIC_NEIGHBORS[hiddenWord] || []).filter(w => !excludedNorm.has(normalizeWord(w)));
+      if (neighbors.length > 0) {
+        const pick = neighbors[0];
+        const randScore = Number((95.5 + Math.random() * 2.5).toFixed(1));
+        return { word: pick, score: randScore };
+      }
+
+      // 2차 폴백: 구글/위키 검색에서 명사 필터를 통과한 핵심 키워드
+      const crawledCandidates = (customContext?.crawled?.extractedKeywords || [])
+        .filter(w => isValidWordForMode(w, isCustom) && isPureNounCandidate(w) && !excludedNorm.has(normalizeWord(w)));
+      if (crawledCandidates.length > 0) {
+        return { word: crawledCandidates[0], score: Number((95.6 + Math.random() * 2.2).toFixed(1)) };
+      }
+
+      // 3차 폴백: 주제어 자체가 제외 목록에 없으면 주제어 반환, 아니면 정통 명사 풀에서 선택
+      if (isCustom && customContext?.topic) {
+        const cleanTopic = customContext.topic.replace(/\s+/g, "");
+        if (isValidWordForMode(cleanTopic, true) && isPureNounCandidate(cleanTopic) && !excludedNorm.has(normalizeWord(cleanTopic))) {
+          return { word: cleanTopic, score: 95.8 };
+        }
+      }
+
+      const randomPool = NOUN_POOL.filter(w => !excludedNorm.has(normalizeWord(w)));
+      const fallbackNoun = randomPool[0] || "핵심";
+      return { word: fallbackNoun, score: 95.4 };
+    }
+
+    // 좌측 패널: 유사도 확인 연습실
+    window.runSimilarityLab = async function () {
+      const topic = document.getElementById("labTopicInput").value.trim();
+      const target = document.getElementById("labTargetInput").value.trim();
+      const guess = document.getElementById("labGuessInput").value.trim();
+      const allowEnglish = Boolean(topic) || roomData?.gameMode === "CUSTOM_TOPIC";
+
+      if (!isValidWordForMode(target, allowEnglish) || !isValidWordForMode(guess, allowEnglish)) {
+        return alert(allowEnglish
+          ? "정답 단어와 유사 단어를 공백·특수문자 없는 한글, 영단어, 영어 줄임말 또는 숫자로 입력해주세요."
+          : "주제 미입력 시 한글 명사(또는 한글+숫자 명사)로 입력해주세요. (영단어/약어 테스트 시 상단 주제를 입력하세요)");
+      }
+
+      const btn = document.getElementById("labCheckBtn");
+      btn.disabled = true;
+      btn.textContent = topic ? "🔍 구글 검색 & AI 분석 중..." : "⏳ AI 3대 지표 분석 중...";
+
+      try {
+        let customCtx = null;
+        if (topic) {
+          const crawled = await crawlWebContextForTopicAndWord(topic, target);
+          customCtx = { topic, crawled };
+        }
+        const res = await evaluateWordSimilarity(target, guess, customCtx);
+        document.getElementById("labResultBox").classList.remove("hidden");
+        document.getElementById("labScoreText").textContent = `${res.score.toFixed(1)}%`;
+        document.getElementById("labRankText").textContent = res.rank;
+        document.getElementById("labSemanticVal").textContent = `${res.semantic}점`;
+        document.getElementById("labContextVal").textContent = `${res.context}점`;
+        document.getElementById("labRelationVal").textContent = `${res.relation}점`;
+
+        const lines = (res.reason && res.reason.length ? res.reason : [
+          `‘${target}’와 ‘${guess}’의 의미적 유사도를 종합 분석했습니다.`,
+          `문맥적 공생 및 관계적 구조 점수가 반영되었습니다.`,
+          `예상 근접 순위는 ${res.rank}입니다.`
+        ]).slice(0, 3);
+
+        document.getElementById("labReasonLines").innerHTML = lines
+          .map((line, i) => `<p>${i + 1}. ${escapeHtml(line)}</p>`)
+          .join("");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔍 유사도 확인 및 3줄 분석";
+      }
+    };
+
+    // 우측 채팅 전송
+    window.sendChatMessage = async function (e) {
+      e.preventDefault();
+      if (!currentRoomCode || !currentUser || !roomData) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      const senderName = roomData.players?.[currentUser.uid]?.name || "플레이어";
+      await addDoc(collection(db, "rooms", currentRoomCode, "messages"), {
+        uid: currentUser.uid,
+        name: senderName,
+        text,
+        clientTime: Date.now()
+      });
+    };
+
+    function renderChat(messages) {
+      const box = document.getElementById("chatMessagesBox");
+      if (!messages.length) return;
+      box.innerHTML = messages.map(m => {
+        const isMe = m.uid === currentUser?.uid;
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <span class="text-[10px] text-slate-500 mb-0.5 px-1">${escapeHtml(m.name || "플레이어")}</span>
+            <div class="max-w-[88%] px-3 py-1.5 rounded-xl leading-relaxed break-words ${
+              isMe
+                ? 'bg-amber-500/20 border border-amber-500/40 text-amber-100'
+                : 'bg-slate-900 border border-slate-800 text-slate-200'
+            }">${escapeHtml(m.text || "")}</div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    window.copyInviteLink = function () {
+      if (!currentRoomCode) return;
+      const url = `${window.location.origin}${window.location.pathname}?room=${currentRoomCode}`;
+      navigator.clipboard.writeText(`[데블스 플랜: 히든워드]\n방 코드: ${currentRoomCode}\n접속 링크: ${url}`);
+      alert(`초대 링크와 방 코드(${currentRoomCode})가 복사되었습니다!`);
+    };
+
+    window.openModal = function (id) {
+      if (id === "apiModal") {
+        document.getElementById("modalApiKeyInput").value = localApiKey || roomData?.apiKey || "";
+      }
+      document.getElementById(id).classList.remove("hidden");
+    };
+    window.closeModal = function (id) {
+      document.getElementById(id).classList.add("hidden");
+    };
+    window.saveApiKeyFromModal = async function () {
+      const val = document.getElementById("modalApiKeyInput").value.trim();
+      localApiKey = val;
+      localStorage.setItem("dp_gemini_api_key", val);
+      if (currentRoomCode && roomData?.hostId === currentUser?.uid) {
+        await updateDoc(doc(db, "rooms", currentRoomCode), { apiKey: val });
+      }
+      closeModal("apiModal");
+      alert("Gemini API 키가 저장되었습니다. 실시간 구글 검색 연동이 활성화되었습니다.");
+    };
+  </script>
+</body>
+</html>
