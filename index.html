@@ -93,7 +93,7 @@
         <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center text-black font-black text-lg shadow-lg">◆</div>
         <div>
           <h1 class="font-cinzel text-lg md:text-xl font-black tracking-wider text-amber-400 leading-none">THE DEVIL'S PLAN : HIDDEN WORD</h1>
-          <p class="text-[11px] text-slate-400 mt-0.5">총 2라운드 · 기존 딜러룸 & 구글 검색 연동 사용자 정의 모드</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">총 2라운드 · 기존 딜러룸 & 초고속 구글 검색 연동 사용자 정의 모드</p>
         </div>
       </div>
 
@@ -325,7 +325,7 @@
         <button onclick="closeModal('apiModal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
       <p class="text-xs text-slate-300 leading-relaxed">
-        Google AI Studio에서 발급받은 Gemini API 키를 입력하면 <b>실시간 구글 검색(나무위키·웹 색인 포함)</b>과 결합된 정밀 3대 요소 AI 분석이 가동됩니다. 방장이 저장하면 방 전체 참가자에게 공유됩니다.
+        Google AI Studio에서 발급받은 Gemini API 키를 입력하면 <b>실시간 구글 검색(나무위키·웹 색인 포함)</b>과 결합된 초고속 3대 요소 AI 분석이 가동됩니다. 방장이 저장하면 방 전체 참가자에게 공유됩니다.
       </p>
       <input id="modalApiKeyInput" type="password" placeholder="AIzaSy..."
         class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs font-mono-num text-white" />
@@ -357,6 +357,10 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    // 초고속 응답을 위한 최신 경량 모델 상수 및 캐시
+    const FAST_GEMINI_MODEL = "gemini-3.1-flash-lite-preview";
+    const localContextCache = {};
 
     const NOUN_POOL = [
       "그림자", "나침반", "거울", "모래시계", "열쇠", "등대", "왕관", "가면", "미로", "닻",
@@ -489,24 +493,18 @@
       const w = word.trim();
       if (STOP_WORDS.has(w)) return false;
 
-      // 영문/숫자가 포함된 경우 (예: T1, MVP, GPT4, 2002월드컵) 허용
       if (/[a-zA-Z0-9]/.test(w)) {
         return /^[가-힣a-zA-Z0-9]{1,20}$/.test(w);
       }
 
-      // 순수 한글인 경우 동사·형용사 관형형 어미 및 서술격 어미 차단
       if (!/^[가-힣]{2,12}$/.test(w)) return false;
 
-      // 관형사형 전성어미(~한, ~하는, ~된, ~되는, ~할, ~될, ~인, ~적) 및 종결/연결 어미 차단
       const nonNounSuffixRegex = /(하다|이다|되다|않다|없다|있다|같다|싶다|보다|주다|받다|나다|가다|오다|지다|시키다|스럽다|롭다|답다|하다가|하며|하고|해서|하여|하니|하면|하지|한|할|함|하는|되는|된|될|됨|인|적|적인|적으로|스러운|로운|다운|같은|있는|없는|가능한|불가능한|을|를|의|에|에서|에게|으로|로|와|과|은|는|이|가|도|만|까지|부터|처럼|만큼|보다)$/;
       if (nonNounSuffixRegex.test(w)) return false;
 
       return true;
     }
 
-    // 모드별 단어 유효성 검사:
-    // - 기존 모드: 한글 명사 + 한글과 숫자 결합 명사 허용 (예: 119, 365일, 24시간)
-    // - 사용자 정의 모드: 한글, 영단어, 영어 줄임말, 숫자 모두 허용 (예: T1, MVP, GPT4, 1988, 2002월드컵)
     function isValidWordForMode(word, allowEnglish = false) {
       if (!word) return false;
       const trimmed = word.trim();
@@ -567,124 +565,89 @@
       return shuffled.slice(0, count);
     }
 
-  // 실시간 구글 검색 그라운딩 + 주제 강제 결합 분석 엔진
+    // 1. 초고속 실시간 구글 검색 그라운딩 (1회 호출 통합 + 메모리 캐시 + 주제 강제 고정)
     async function crawlWebContextForTopicAndWord(topic, word) {
       const activeKey = (localApiKey || roomData?.apiKey || "").trim();
       const normTarget = normalizeWord(word);
       const cleanTopic = (topic || "").trim();
+      const cacheKey = `${cleanTopic}::${normTarget}`;
+
+      if (localContextCache[cacheKey]) {
+        return localContextCache[cacheKey];
+      }
+
       let apiDebugError = "";
 
       if (activeKey) {
-        let rawSearchText = "";
-        let sourceTitles = [];
-        let usedGoogleSearch = false;
-
-        // [1단계] Google Search Grounding: "주제 + 단어" 복합 검색 강제
         try {
-          const searchPrompt = cleanTopic
-            ? `반드시 구글 검색 도구를 사용하여 검색어 "${cleanTopic} ${word}" (및 "${cleanTopic} ${word} 뜻")로 실제 웹 문서와 나무위키를 검색하라.
-절대로 "${word}"의 일반적인 사전적 의미로 빠지지 말고, 오직 [${cleanTopic}] 주제(분야/게임/작품/카테고리) 안에서 "${word}"가 가리키는 대상이 무엇인지 4문장으로 상세히 설명하라.
-만약 [${cleanTopic}] 분야에 "${word}"라는 개념이 전혀 존재하지 않는다면 "해당 주제와 무관한 단어임"을 명확히 밝혀라.`
-            : `키워드 "${word}"가 무엇인지 실시간 구글 검색으로 조사하여 핵심 정의와 연관 고유명사·용어를 4문장으로 설명하라.`;
+          const prompt = cleanTopic
+            ? `반드시 구글 검색 도구로 "${cleanTopic} ${word}"를 검색하라. "${word}"의 일반 뜻이 아니라 반드시 [${cleanTopic}] 주제(분야/게임/작품) 안에서의 의미만 파악해 아래 형식으로 답하라.
+첫째 줄: [${cleanTopic}] 주제에서의 '${word}' 핵심 정의 1~2문장 요약
+둘째 줄: 연관명사: 명사1, 명사2, 명사3, 명사4, 명사5, 명사6, 명사7, 명사8, 명사9, 명사10 (동사/형용사/어미 제외, 순수 명사/고유명사/약어만 쉼표로 구분)`
+            : `키워드 "${word}"를 구글 검색으로 파악해 아래 형식으로 답하라.
+첫째 줄: 핵심 정의 1~2문장 요약
+둘째 줄: 연관명사: 명사1, 명사2, 명사3, 명사4, 명사5, 명사6, 명사7, 명사8, 명사9, 명사10`;
 
-          const searchResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FAST_GEMINI_MODEL}:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: searchPrompt }] }],
+              contents: [{ parts: [{ text: prompt }] }],
               tools: [{ google_search: {} }],
-              generationConfig: { temperature: 0.05 }
-            })
-          });
-
-          if (searchResp.ok) {
-            const searchData = await searchResp.json();
-            const parts = searchData.candidates?.[0]?.content?.parts || [];
-            rawSearchText = parts.map(p => p.text || "").join("\n").trim();
-            const groundingChunks = searchData.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-            sourceTitles = groundingChunks.map(c => c.web?.title).filter(Boolean).slice(0, 3);
-            if (rawSearchText) usedGoogleSearch = true;
-          } else {
-            const errBody = await searchResp.text();
-            apiDebugError = `Search HTTP ${searchResp.status}: ${errBody.slice(0, 120)}`;
-          }
-        } catch (err) {
-          apiDebugError = `Search Network Error: ${err.message}`;
-        }
-
-        // [2단계] 주제 고정 요약 및 연관 명사 추출
-        try {
-          const baseContext = rawSearchText
-            ? `[설정된 주제]: "${cleanTopic || "일반"}"\n[구글 검색 결과]:\n"""\n${rawSearchText}\n"""`
-            : `[설정된 주제]: "${cleanTopic || "일반"}"\n[정답 키워드]: "${word}"\n주의: "${word}"의 일반 뜻이 아니라 반드시 "${cleanTopic || "일반"}" 분야 안에서의 의미로만 해석하라.`;
-
-          const extractPrompt = `${baseContext}
-위 내용을 바탕으로 "${cleanTopic || "일반"}" 주제 속의 "${word}"에 대해 아래 JSON 형식으로만 응답하라:
-{
-  "summary": "[${cleanTopic || "일반"}] 주제에서의 '${word}' 핵심 정의 2문장 요약",
-  "nouns": ["연관명사1", "연관명사2", "연관명사3", ...]
-}
-주의: nouns 배열에는 문장 어미나 형용사/동사('가능한', '있는', '하는' 등)를 절대 넣지 말고, 오직 [${cleanTopic || "일반"}] 주제 안에서 '${word}'와 직결되는 순수 명사, 고유명사, 영단어, 약어, 숫자 키워드만 공백 없이 15개 추출하라 (정답 "${word}" 제외).`;
-
-          const extractResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: extractPrompt }] }],
               generationConfig: {
-                temperature: 0.05,
-                responseMimeType: "application/json",
-                responseSchema: {
-                  type: "OBJECT",
-                  properties: {
-                    summary: { type: "STRING" },
-                    nouns: { type: "ARRAY", items: { type: "STRING" } }
-                  },
-                  required: ["summary", "nouns"]
-                }
+                temperature: 0.1,
+                maxOutputTokens: 250
               }
             })
           });
 
-          if (extractResp.ok) {
-            const extractData = await extractResp.json();
-            const jsonText = extractData.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (jsonText) {
-              const obj = JSON.parse(jsonText);
-              const parsedSummary = String(obj.summary || rawSearchText || "").replace(/\s+/g, " ").trim().slice(0, 300);
-              const parsedNouns = (obj.nouns || [])
-                .map(n => String(n).replace(/\s+/g, "").trim())
+          if (resp.ok) {
+            const data = await resp.json();
+            const parts = data.candidates?.[0]?.content?.parts || [];
+            const fullText = parts.map(p => p.text || "").join("\n").trim();
+            const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+            const sourceTitles = groundingChunks.map(c => c.web?.title).filter(Boolean).slice(0, 3);
+
+            if (fullText) {
+              const lines = fullText.split("\n").map(l => l.trim()).filter(Boolean);
+              const nounLine = lines.find(l => l.startsWith("연관명사:")) || "";
+              const summaryLine = lines.find(l => !l.startsWith("연관명사:")) || fullText;
+
+              const parsedNouns = nounLine
+                .replace(/^연관명사:\s*/, "")
+                .split(/[,，]/)
+                .map(n => n.replace(/[*#`]/g, "").replace(/\s+/g, "").trim())
                 .filter(n => normalizeWord(n) !== normTarget && isPureNounCandidate(n));
 
-              if (parsedSummary) {
-                return {
-                  sourceType: usedGoogleSearch ? "GOOGLE_SEARCH" : "GEMINI_DIRECT",
-                  sourceTitles,
-                  summaryText: parsedSummary,
-                  extractedKeywords: [...new Set(parsedNouns)].slice(0, 20),
-                  crawledAt: Date.now()
-                };
-              }
+              const resultObj = {
+                sourceType: "GOOGLE_SEARCH",
+                sourceTitles,
+                summaryText: summaryLine.replace(/[*#`]/g, "").trim().slice(0, 260),
+                extractedKeywords: [...new Set(parsedNouns)].slice(0, 15),
+                crawledAt: Date.now()
+              };
+              localContextCache[cacheKey] = resultObj;
+              return resultObj;
             }
           } else {
-            const errBody2 = await extractResp.text();
-            apiDebugError = `Gemini HTTP ${extractResp.status}: ${errBody2.slice(0, 140)}`;
+            const errBody = await resp.text();
+            apiDebugError = `HTTP ${resp.status}: ${errBody.slice(0, 120)}`;
           }
-        } catch (err2) {
-          apiDebugError = `Gemini Error: ${err2.message}`;
+        } catch (err) {
+          apiDebugError = `Network Error: ${err.message}`;
         }
       } else {
         apiDebugError = "API 키가 입력되지 않음";
       }
 
-      // [3단계] 위키백과 폴백 ("주제 + 단어" 우선 검색)
+      // 위키백과 폴백
       const queries = cleanTopic ? [`"${cleanTopic}" "${word}"`, `${cleanTopic} ${word}`] : [word];
       const collectedSnippets = [];
       const relatedTerms = new Set();
 
       for (const q of queries) {
         try {
-          const searchUrl = `https://ko.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=4&utf8=1&format=json&origin=*`;
+          const searchUrl = `https://ko.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&utf8=1&format=json&origin=*`;
           const res = await fetch(searchUrl);
           if (!res.ok) continue;
           const data = await res.json();
@@ -696,7 +659,7 @@
               relatedTerms.add(cleanTitle);
             }
             const cleanSnippet = (item.snippet || "").replace(/<[^>]*>?/gm, "").trim();
-            if (cleanSnippet && collectedSnippets.length < 3) {
+            if (cleanSnippet && collectedSnippets.length < 2) {
               collectedSnippets.push(`[${item.title}] ${cleanSnippet}`);
             }
           }
@@ -704,14 +667,15 @@
       }
 
       const debugPrefix = apiDebugError ? `[폴백 사유: ${apiDebugError}] ` : "";
-      const summaryText = debugPrefix + (collectedSnippets.slice(0, 3).join(" / ") || `주제 '${cleanTopic || "일반"}' 분야의 핵심 키워드 '${word}'`);
-      return {
+      const fallbackObj = {
         sourceType: "WIKIPEDIA_FALLBACK",
         sourceTitles: [],
-        summaryText,
-        extractedKeywords: [...relatedTerms].slice(0, 20),
+        summaryText: debugPrefix + (collectedSnippets.join(" / ") || `주제 '${cleanTopic || "일반"}' 분야의 키워드 '${word}'`),
+        extractedKeywords: [...relatedTerms].slice(0, 15),
         crawledAt: Date.now()
       };
+      localContextCache[cacheKey] = fallbackObj;
+      return fallbackObj;
     }
 
     // 방 만들기
@@ -1023,7 +987,7 @@
         return;
       }
 
-      // 1단계 B: 사용자 정의 모드 - 주제 및 정답 단어(한글·영단어·영어 줄임말·숫자) 직접 입력 + 구글 검색 맥락 분석
+      // 1단계 B: 사용자 정의 모드 - 주제 및 정답 단어 직접 입력 + 구글 검색 맥락 분석
       if (status === "CUSTOM_INPUT") {
         roundBadge.textContent = `ROUND ${roomData.round} / 2 · 구글 검색 사용자 정의 모드`;
         phaseBadge.textContent = `${roomData.round}라운드 출제 주제 및 정답 단어 설정`;
@@ -1096,7 +1060,6 @@
       const hints = roomData.hints || [];
       const activeCustomTopic = isCustomMode ? setter?.customTopic : "";
 
-      // 출제자는 내림차순, 상대방(추론자)은 유사도 오름차순으로 정렬
       const sortFn = isSetter ? (a, b) => b.score - a.score : (a, b) => a.score - b.score;
       const zone95 = hints.filter(h => h.score >= 95.0).sort(sortFn);
       const zoneUnder = hints.filter(h => h.score < 95.0).sort(sortFn);
@@ -1463,7 +1426,7 @@
       }
     };
 
-    // 사용자 정의 모드: 주제 + 정답 단어(한글·영단어·영어 줄임말·숫자 허용) 입력 후 구글 실시간 검색 맥락 분석 및 확정
+    // 사용자 정의 모드: 주제 + 정답 단어 입력 후 구글 실시간 검색 맥락 분석 및 확정
     window.confirmCustomTopicAndWord = async function (e) {
       e.preventDefault();
       if (isSubmitting || !roomData || roomData.status !== "CUSTOM_INPUT") return;
@@ -1927,10 +1890,11 @@
       }, 400);
     }
 
-    // AI 유사도 판별 엔진 (구글 검색 맥락 + 3대 요소 통합 분석 · 영단어/약어/숫자 대응)
+    // 2. 초고속 AI 유사도 판별 엔진 (1초 이내 응답 최적화 + 주제 강제 고정)
     async function evaluateWordSimilarity(targetWord, queryWord, customContext = null) {
       const topicPrefix = customContext?.topic ? `${customContext.topic}::` : "";
       const pairKey = topicPrefix + [normalizeWord(targetWord), normalizeWord(queryWord)].sort().join("::");
+
       if (roomData?.similarityCache?.[pairKey]) {
         return roomData.similarityCache[pairKey];
       }
@@ -1940,29 +1904,27 @@
         contextObj = await crawlWebContextForTopicAndWord(customContext.topic, targetWord);
       }
 
-      const activeKey = localApiKey || roomData?.apiKey;
+      const activeKey = (localApiKey || roomData?.apiKey || "").trim();
       let result = null;
 
       if (activeKey) {
         try {
           const webContextBlock = customContext?.topic
-            ? `\n[출제자 설정 주제]: "${customContext.topic}"\n[실시간 구글 검색 맥락 요약]: ${contextObj?.summaryText || "정보 없음"}\n위 주제와 실시간 구글 검색(나무위키·웹 문서 포함)에서 수집된 실제 맥락을 반드시 반영하라. 영단어, 영어 줄임말(약어), 또는 숫자 포함 키워드인 경우 원래 의미와 한국어 대응어까지 함께 고려해 두 단어가 얼마나 가깝게 연결되는지 평가하라.`
+            ? `\n[기준 주제]: "${customContext.topic}" (${contextObj?.summaryText || ""})\n규칙: 두 단어 모두 반드시 [${customContext.topic}] 주제 안에서의 의미로만 비교하라. 해당 주제와 무관한 단어면 15.0 이하, 같은 주제의 밀접한 개념이면 80.0~99.5로 평가하라.`
             : "";
 
-          const prompt = `두 키워드 "${targetWord}"(정답)와 "${queryWord}"(비교단어)의 의미적 유사도를 평가하라.${webContextBlock}
-반드시 다음 3가지 기준으로 각각 0~100점을 매기고 가중 평균(의미 45%, 문맥 30%, 관계 25%)으로 최종 score(소수점 1자리, 동일 개념의 다른 표기/약어라도 완전히 같은 단어가 아니면 최대 99.5)를 산출하라:
-1. semantic(의미적 거리: 사전적 정의와 핵심 개념의 중첩도)
-2. context(문맥적 공생: 같은 문장, 주제, 유사 상황에서 함께 쓰이는 빈도)
-3. relation(관계적 구조: 상하위, 반의, 인과, 구성요소, 약어-원어 등 개념망 연결성)
-그리고 rank(전체 어휘 중 예상 근접 순위, 예: "상위 12위" 또는 "상위 1,450위")와 reason(두 단어의 유사도와 관계를 설명하는 간결한 한국어 3문장 배열)을 JSON으로만 응답하라.`;
+          const prompt = `정답 "${targetWord}"와 비교단어 "${queryWord}"의 유사도를 평가하라.${webContextBlock}
+의미(45%), 문맥(30%), 관계(25%)를 반영해 score(0.1~99.5, 소수점 1자리), semantic(0~100), context(0~100), relation(0~100), rank(예상순위), reason(간결한 한국어 설명 3줄)을 JSON으로 출력하라.`;
 
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FAST_GEMINI_MODEL}:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
-                temperature: 0.15,
+                temperature: 0.1,
+                maxOutputTokens: 280,
+                thinkingConfig: { thinkingBudget: 0 },
                 responseMimeType: "application/json",
                 responseSchema: {
                   type: "OBJECT",
@@ -1980,18 +1942,20 @@
             })
           });
 
-          const data = await resp.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) {
-            const parsed = JSON.parse(text);
-            result = {
-              score: Math.min(99.5, Math.max(0.1, Number(parsed.score.toFixed(1)))),
-              semantic: Math.round(parsed.semantic),
-              context: Math.round(parsed.context),
-              relation: Math.round(parsed.relation),
-              rank: parsed.rank || "상위 850위",
-              reason: (parsed.reason || []).slice(0, 3)
-            };
+          if (resp.ok) {
+            const data = await resp.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              const parsed = JSON.parse(text);
+              result = {
+                score: Math.min(99.5, Math.max(0.1, Number(parsed.score.toFixed(1)))),
+                semantic: Math.round(parsed.semantic),
+                context: Math.round(parsed.context),
+                relation: Math.round(parsed.relation),
+                rank: parsed.rank || "상위 850위",
+                reason: (parsed.reason || []).slice(0, 3)
+              };
+            }
           }
         } catch (err) {
           console.warn("Gemini API fallback:", err);
@@ -2074,34 +2038,27 @@
       };
     }
 
-    // 10회 실패 시 AI 최고 근접 명사 1개 자동 생성 (동사/형용사/어미 차단 및 고유명사·약어·숫자 대응)
+    // 3. 초고속 최고 근접 명사 생성 (10회 실패 시)
     async function generateTopClosestNoun(hiddenWord, existingWords, customContext = null) {
-      const activeKey = localApiKey || roomData?.apiKey;
+      const activeKey = (localApiKey || roomData?.apiKey || "").trim();
       const isCustom = Boolean(customContext?.topic);
       const excludedNorm = new Set([...existingWords, hiddenWord].map(normalizeWord));
 
       if (activeKey) {
         try {
-          const topicCtx = isCustom
-            ? `\n[주제]: "${customContext.topic}"\n[구글 검색 맥락 요약]: ${customContext?.crawled?.summaryText || ""}\n(사용자 정의 모드이므로 한글 명사, 영단어, 영어 줄임말, 숫자 포함 고유명사 모두 가능)`
-            : "";
-          const prompt = `당신은 한국어 어휘 네트워크 분석 AI입니다.
-정답 키워드 "${hiddenWord}"와 의미적 거리·문맥적 공생·관계적 구조가 가장 가까워서 유사도가 95.5% ~ 98.8% 수준인 다른 ${isCustom ? '순수 명사, 영단어, 영어 약어 또는 숫자 포함 고유명사' : '한글 순수 명사'} 후보 5개를 떠올린 뒤, 그중 가장 정확하고 중복되지 않는 1개를 선택해 반환하세요.${topicCtx}
-[절대 제외 단어]: ${[...excludedNorm].join(", ")}
+          const topicCtx = isCustom ? ` [주제: "${customContext.topic}"]` : "";
+          const prompt = `정답 "${hiddenWord}"${topicCtx}와 유사도가 96% 수준인 다른 ${isCustom ? '순수 명사/고유명사/약어' : '한글 순수 명사'} 3개를 추천하라.
+제외단어: ${[...excludedNorm].join(", ")}. 동사·형용사·어미('가능한','있는' 등) 절대 금지. JSON 응답: {"candidates":["단어1","단어2","단어3"],"score":96.8}`;
 
-[엄격한 품사 규칙 - 반드시 준수]:
-1. '가능한', '있는', '없는', '하는', '되는', '새로운', '관련된', '알려진' 같은 형용사·동사 관형형이나 문장의 어미/조사는 절대 출력하지 마세요.
-2. 반드시 사물, 인물, 작품, 장소, 개념을 독립적으로 지칭하는 **명사(또는 고유명사·약어)** 1단어만 공백 없이 출력하세요.
-3. 정답 단어 "${hiddenWord}"와 철자가 같거나 억지로 변형한 단어가 아닌 실제 쓰이는 표현이어야 합니다.
-JSON 형식으로만 응답: {"candidates": ["명사1", "명사2", "명사3"], "score": 96.7}`;
-
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FAST_GEMINI_MODEL}:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
-                temperature: 0.35,
+                temperature: 0.2,
+                maxOutputTokens: 120,
+                thinkingConfig: { thinkingBudget: 0 },
                 responseMimeType: "application/json",
                 responseSchema: {
                   type: "OBJECT",
@@ -2114,51 +2071,40 @@ JSON 형식으로만 응답: {"candidates": ["명사1", "명사2", "명사3"], "
               }
             })
           });
-          const data = await resp.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) {
-            const parsed = JSON.parse(text);
-            const list = Array.isArray(parsed.candidates) ? parsed.candidates : [];
-            const validPick = list
-              .map(w => String(w).trim())
-              .find(w => isValidWordForMode(w, isCustom) && isPureNounCandidate(w) && !excludedNorm.has(normalizeWord(w)));
 
-            if (validPick) {
-              const clampedScore = Math.max(95.3, Math.min(98.9, Number((parsed.score || 96.5).toFixed(1))));
-              return { word: validPick, score: clampedScore };
+          if (resp.ok) {
+            const data = await resp.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              const parsed = JSON.parse(text);
+              const validPick = (parsed.candidates || [])
+                .map(w => String(w).trim())
+                .find(w => isValidWordForMode(w, isCustom) && isPureNounCandidate(w) && !excludedNorm.has(normalizeWord(w)));
+
+              if (validPick) {
+                return {
+                  word: validPick,
+                  score: Math.max(95.3, Math.min(98.9, Number((parsed.score || 96.5).toFixed(1))))
+                };
+              }
             }
           }
-        } catch (e) {
-          console.warn("generateTopClosestNoun API fallback:", e);
-        }
+        } catch (e) {}
       }
 
-      // 1차 폴백: 사전 정의된 시맨틱 이웃 명사
       const neighbors = (SEMANTIC_NEIGHBORS[hiddenWord] || []).filter(w => !excludedNorm.has(normalizeWord(w)));
       if (neighbors.length > 0) {
-        const pick = neighbors[0];
-        const randScore = Number((95.5 + Math.random() * 2.5).toFixed(1));
-        return { word: pick, score: randScore };
+        return { word: neighbors[0], score: Number((95.5 + Math.random() * 2.5).toFixed(1)) };
       }
 
-      // 2차 폴백: 구글/위키 검색에서 명사 필터를 통과한 핵심 키워드
       const crawledCandidates = (customContext?.crawled?.extractedKeywords || [])
         .filter(w => isValidWordForMode(w, isCustom) && isPureNounCandidate(w) && !excludedNorm.has(normalizeWord(w)));
       if (crawledCandidates.length > 0) {
         return { word: crawledCandidates[0], score: Number((95.6 + Math.random() * 2.2).toFixed(1)) };
       }
 
-      // 3차 폴백: 주제어 자체가 제외 목록에 없으면 주제어 반환, 아니면 정통 명사 풀에서 선택
-      if (isCustom && customContext?.topic) {
-        const cleanTopic = customContext.topic.replace(/\s+/g, "");
-        if (isValidWordForMode(cleanTopic, true) && isPureNounCandidate(cleanTopic) && !excludedNorm.has(normalizeWord(cleanTopic))) {
-          return { word: cleanTopic, score: 95.8 };
-        }
-      }
-
       const randomPool = NOUN_POOL.filter(w => !excludedNorm.has(normalizeWord(w)));
-      const fallbackNoun = randomPool[0] || "핵심";
-      return { word: fallbackNoun, score: 95.4 };
+      return { word: randomPool[0] || "핵심", score: 95.4 };
     }
 
     // 좌측 패널: 유사도 확인 연습실
@@ -2176,7 +2122,7 @@ JSON 형식으로만 응답: {"candidates": ["명사1", "명사2", "명사3"], "
 
       const btn = document.getElementById("labCheckBtn");
       btn.disabled = true;
-      btn.textContent = topic ? "🔍 구글 검색 & AI 분석 중..." : "⏳ AI 3대 지표 분석 중...";
+      btn.textContent = topic ? "🔍 구글 검색 & AI 분석 중..." : "⚡ AI 고속 분석 중...";
 
       try {
         let customCtx = null;
@@ -2274,7 +2220,7 @@ JSON 형식으로만 응답: {"candidates": ["명사1", "명사2", "명사3"], "
         await updateDoc(doc(db, "rooms", currentRoomCode), { apiKey: val });
       }
       closeModal("apiModal");
-      alert("Gemini API 키가 저장되었습니다. 실시간 구글 검색 연동이 활성화되었습니다.");
+      alert("Gemini API 키가 저장되었습니다. 초고속 구글 검색 연동이 활성화되었습니다.");
     };
   </script>
 </body>
