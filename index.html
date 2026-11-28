@@ -587,7 +587,7 @@
 만약 [${cleanTopic}] 분야에 "${word}"라는 개념이 전혀 존재하지 않는다면 "해당 주제와 무관한 단어임"을 명확히 밝혀라.`
             : `키워드 "${word}"가 무엇인지 실시간 구글 검색으로 조사하여 핵심 정의와 연관 고유명사·용어를 4문장으로 설명하라.`;
 
-          const searchResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+          const searchResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -626,7 +626,7 @@
 }
 주의: nouns 배열에는 문장 어미나 형용사/동사('가능한', '있는', '하는' 등)를 절대 넣지 말고, 오직 [${cleanTopic || "일반"}] 주제 안에서 '${word}'와 직결되는 순수 명사, 고유명사, 영단어, 약어, 숫자 키워드만 공백 없이 15개 추출하라 (정답 "${word}" 제외).`;
 
-          const extractResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+          const extractResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1956,7 +1956,7 @@
 3. relation(관계적 구조: 상하위, 반의, 인과, 구성요소, 약어-원어 등 개념망 연결성)
 그리고 rank(전체 어휘 중 예상 근접 순위, 예: "상위 12위" 또는 "상위 1,450위")와 reason(두 단어의 유사도와 관계를 설명하는 간결한 한국어 3문장 배열)을 JSON으로만 응답하라.`;
 
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -2095,7 +2095,7 @@
 3. 정답 단어 "${hiddenWord}"와 철자가 같거나 억지로 변형한 단어가 아닌 실제 쓰이는 표현이어야 합니다.
 JSON 형식으로만 응답: {"candidates": ["명사1", "명사2", "명사3"], "score": 96.7}`;
 
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
