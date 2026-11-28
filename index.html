@@ -567,16 +567,25 @@
       return shuffled.slice(0, count);
     }
 
-    // 실시간 구글 검색 그라운딩 + 2단계 JSON 정제 + 위키 폴백 맥락 분석 엔진
+  // 실시간 구글 검색 그라운딩 + 주제 강제 결합 분석 엔진
     async function crawlWebContextForTopicAndWord(topic, word) {
-      const activeKey = localApiKey || roomData?.apiKey;
+      const activeKey = (localApiKey || roomData?.apiKey || "").trim();
       const normTarget = normalizeWord(word);
+      const cleanTopic = (topic || "").trim();
+      let apiDebugError = "";
 
       if (activeKey) {
+        let rawSearchText = "";
+        let sourceTitles = [];
+        let usedGoogleSearch = false;
+
+        // [1단계] Google Search Grounding: "주제 + 단어" 복합 검색 강제
         try {
-          // [1단계] Google Search Grounding 단독 호출 (검색 품질 극대화)
-          const searchPrompt = `주제 "${topic || "일반"}" 분야에서 키워드 "${word}"가 무엇인지 실시간 구글 검색(나무위키, 위키백과, 최신 웹 문서 포함)으로 조사하라.
-동음이의어가 있다면 반드시 주제 "${topic || "일반"}"에 해당하는 의미만 설명하고, 핵심 정의와 이 키워드와 직접 관련된 고유명사·전문용어·인물·작품·약어를 풍부하게 포함해 4~5문장으로 상세히 서술하라.`;
+          const searchPrompt = cleanTopic
+            ? `반드시 구글 검색 도구를 사용하여 검색어 "${cleanTopic} ${word}" (및 "${cleanTopic} ${word} 뜻")로 실제 웹 문서와 나무위키를 검색하라.
+절대로 "${word}"의 일반적인 사전적 의미로 빠지지 말고, 오직 [${cleanTopic}] 주제(분야/게임/작품/카테고리) 안에서 "${word}"가 가리키는 대상이 무엇인지 4문장으로 상세히 설명하라.
+만약 [${cleanTopic}] 분야에 "${word}"라는 개념이 전혀 존재하지 않는다면 "해당 주제와 무관한 단어임"을 명확히 밝혀라.`
+            : `키워드 "${word}"가 무엇인지 실시간 구글 검색으로 조사하여 핵심 정의와 연관 고유명사·용어를 4문장으로 설명하라.`;
 
           const searchResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
             method: "POST",
@@ -584,86 +593,92 @@
             body: JSON.stringify({
               contents: [{ parts: [{ text: searchPrompt }] }],
               tools: [{ google_search: {} }],
-              generationConfig: { temperature: 0.1 }
+              generationConfig: { temperature: 0.05 }
             })
           });
 
           if (searchResp.ok) {
             const searchData = await searchResp.json();
             const parts = searchData.candidates?.[0]?.content?.parts || [];
-            const rawSearchText = parts.map(p => p.text || "").join("\n").trim();
+            rawSearchText = parts.map(p => p.text || "").join("\n").trim();
             const groundingChunks = searchData.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-            const sourceTitles = groundingChunks
-              .map(c => c.web?.title)
-              .filter(Boolean)
-              .slice(0, 3);
-
-            if (rawSearchText) {
-              // [2단계] 검색된 실제 텍스트를 바탕으로 엄격한 JSON 스키마로 명사만 추출
-              const extractPrompt = `다음은 주제 "${topic || "일반"}"의 키워드 "${word}"에 대한 구글 검색 결과이다:
-"""
-${rawSearchText}
-"""
-위 검색 결과 내용만을 근거로 다음 두 가지를 JSON으로 추출하라:
-1. summary: 검색 결과를 2문장으로 명확히 요약한 핵심 설명
-2. nouns: 검색 결과에 등장하거나 직결되는 핵심 명사, 고유명사, 영단어, 영어 줄임말, 숫자 키워드 15개 (공백 없는 1단어 형태, 동사/형용사/어미/일반적인 서술어 절대 제외, 정답 "${word}" 자체 제외)`;
-
-              const extractResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: extractPrompt }] }],
-                  generationConfig: {
-                    temperature: 0.0,
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                      type: "OBJECT",
-                      properties: {
-                        summary: { type: "STRING" },
-                        nouns: { type: "ARRAY", items: { type: "STRING" } }
-                      },
-                      required: ["summary", "nouns"]
-                    }
-                  }
-                })
-              });
-
-              let parsedSummary = "";
-              let parsedNouns = [];
-
-              if (extractResp.ok) {
-                const extractData = await extractResp.json();
-                const jsonText = extractData.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (jsonText) {
-                  const obj = JSON.parse(jsonText);
-                  parsedSummary = String(obj.summary || "").trim();
-                  parsedNouns = (obj.nouns || [])
-                    .map(n => String(n).replace(/\s+/g, "").trim())
-                    .filter(n => normalizeWord(n) !== normTarget && isPureNounCandidate(n));
-                }
-              }
-
-              const cleanSummary = (parsedSummary || rawSearchText.replace(/[*#`]/g, " "))
-                .replace(/\s+/g, " ")
-                .trim()
-                .slice(0, 300);
-
-              return {
-                sourceType: "GOOGLE_SEARCH",
-                sourceTitles,
-                summaryText: cleanSummary,
-                extractedKeywords: [...new Set(parsedNouns)].slice(0, 20),
-                crawledAt: Date.now()
-              };
-            }
+            sourceTitles = groundingChunks.map(c => c.web?.title).filter(Boolean).slice(0, 3);
+            if (rawSearchText) usedGoogleSearch = true;
+          } else {
+            const errBody = await searchResp.text();
+            apiDebugError = `Search HTTP ${searchResp.status}: ${errBody.slice(0, 120)}`;
           }
         } catch (err) {
-          console.warn("Google Search Grounding fallback to Wikipedia:", err);
+          apiDebugError = `Search Network Error: ${err.message}`;
         }
+
+        // [2단계] 주제 고정 요약 및 연관 명사 추출
+        try {
+          const baseContext = rawSearchText
+            ? `[설정된 주제]: "${cleanTopic || "일반"}"\n[구글 검색 결과]:\n"""\n${rawSearchText}\n"""`
+            : `[설정된 주제]: "${cleanTopic || "일반"}"\n[정답 키워드]: "${word}"\n주의: "${word}"의 일반 뜻이 아니라 반드시 "${cleanTopic || "일반"}" 분야 안에서의 의미로만 해석하라.`;
+
+          const extractPrompt = `${baseContext}
+위 내용을 바탕으로 "${cleanTopic || "일반"}" 주제 속의 "${word}"에 대해 아래 JSON 형식으로만 응답하라:
+{
+  "summary": "[${cleanTopic || "일반"}] 주제에서의 '${word}' 핵심 정의 2문장 요약",
+  "nouns": ["연관명사1", "연관명사2", "연관명사3", ...]
+}
+주의: nouns 배열에는 문장 어미나 형용사/동사('가능한', '있는', '하는' 등)를 절대 넣지 말고, 오직 [${cleanTopic || "일반"}] 주제 안에서 '${word}'와 직결되는 순수 명사, 고유명사, 영단어, 약어, 숫자 키워드만 공백 없이 15개 추출하라 (정답 "${word}" 제외).`;
+
+          const extractResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: extractPrompt }] }],
+              generationConfig: {
+                temperature: 0.05,
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    summary: { type: "STRING" },
+                    nouns: { type: "ARRAY", items: { type: "STRING" } }
+                  },
+                  required: ["summary", "nouns"]
+                }
+              }
+            })
+          });
+
+          if (extractResp.ok) {
+            const extractData = await extractResp.json();
+            const jsonText = extractData.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (jsonText) {
+              const obj = JSON.parse(jsonText);
+              const parsedSummary = String(obj.summary || rawSearchText || "").replace(/\s+/g, " ").trim().slice(0, 300);
+              const parsedNouns = (obj.nouns || [])
+                .map(n => String(n).replace(/\s+/g, "").trim())
+                .filter(n => normalizeWord(n) !== normTarget && isPureNounCandidate(n));
+
+              if (parsedSummary) {
+                return {
+                  sourceType: usedGoogleSearch ? "GOOGLE_SEARCH" : "GEMINI_DIRECT",
+                  sourceTitles,
+                  summaryText: parsedSummary,
+                  extractedKeywords: [...new Set(parsedNouns)].slice(0, 20),
+                  crawledAt: Date.now()
+                };
+              }
+            }
+          } else {
+            const errBody2 = await extractResp.text();
+            apiDebugError = `Gemini HTTP ${extractResp.status}: ${errBody2.slice(0, 140)}`;
+          }
+        } catch (err2) {
+          apiDebugError = `Gemini Error: ${err2.message}`;
+        }
+      } else {
+        apiDebugError = "API 키가 입력되지 않음";
       }
 
-      // 2순위 (API 키 미입력 시 폴백): 위키백과 문서 제목 및 백과 첫 문단 정밀 추출
-      const queries = [topic ? `${topic} ${word}` : word, word].filter(Boolean);
+      // [3단계] 위키백과 폴백 ("주제 + 단어" 우선 검색)
+      const queries = cleanTopic ? [`"${cleanTopic}" "${word}"`, `${cleanTopic} ${word}`] : [word];
       const collectedSnippets = [];
       const relatedTerms = new Set();
 
@@ -685,23 +700,11 @@ ${rawSearchText}
               collectedSnippets.push(`[${item.title}] ${cleanSnippet}`);
             }
           }
-        } catch (err) {
-          console.warn("Wikipedia fallback warning:", err);
-        }
+        } catch (err) {}
       }
 
-      try {
-        const summaryUrl = `https://ko.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(word)}`;
-        const sumRes = await fetch(summaryUrl);
-        if (sumRes.ok) {
-          const sumData = await sumRes.json();
-          if (sumData.extract) {
-            collectedSnippets.unshift(`[백과 요약: ${word}] ${sumData.extract.slice(0, 260)}`);
-          }
-        }
-      } catch (e) {}
-
-      const summaryText = collectedSnippets.slice(0, 3).join(" / ") || `주제 '${topic || "일반"}' 분야의 핵심 키워드 '${word}'`;
+      const debugPrefix = apiDebugError ? `[폴백 사유: ${apiDebugError}] ` : "";
+      const summaryText = debugPrefix + (collectedSnippets.slice(0, 3).join(" / ") || `주제 '${cleanTopic || "일반"}' 분야의 핵심 키워드 '${word}'`);
       return {
         sourceType: "WIKIPEDIA_FALLBACK",
         sourceTitles: [],
